@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://asterion:asterion_dev_pw@localhost:5432/asterion_db"
     )
-    jwt_secret_key: str = "dev-secret-change-in-production"
+    jwt_secret_key: str = "dev-secret-key-change-in-production-min-32-bytes"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 

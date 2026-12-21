@@ -1,9 +1,12 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/services/apiClient";
 
 const registerSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
@@ -14,6 +17,10 @@ const registerSchema = z.object({
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
+  const { register: registerAccount } = useAuth();
+  const navigate = useNavigate();
+  const [serverError, setServerError] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -22,8 +29,18 @@ export function RegisterPage() {
     resolver: zodResolver(registerSchema),
   });
 
-  const onSubmit = (_data: RegisterFormValues) => {
-    // Wired to /api/v1/auth/register in Phase 2
+  const onSubmit = async (data: RegisterFormValues) => {
+    setServerError(null);
+    try {
+      await registerAccount(data.email, data.fullName, data.password);
+      navigate("/overview", { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to create account right now."
+      );
+    }
   };
 
   return (
@@ -41,6 +58,12 @@ export function RegisterPage() {
           </p>
         </CardHeader>
         <CardContent>
+          {serverError && (
+            <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              {serverError}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label
@@ -106,7 +129,7 @@ export function RegisterPage() {
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              Create Account
+              {isSubmitting ? "Creating account..." : "Create Account"}
             </Button>
           </form>
 
