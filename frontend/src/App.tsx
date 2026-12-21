@@ -8,6 +8,7 @@ import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
 import { DataManagementPage } from "@/pages/DataManagementPage";
+import { CreditAssessmentPage } from "@/pages/CreditAssessmentPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -33,16 +34,7 @@ export function AppRoutes() {
             }
           />
           <Route path="/data" element={<DataManagementPage />} />
-          <Route
-            path="/assessment"
-            element={
-              <ModulePlaceholderPage
-                title="Credit Assessment"
-                description="Score individual loan applications and batch datasets using trained ML pipelines."
-                phase="Phase 7"
-              />
-            }
-          />
+          <Route path="/assessment" element={<CreditAssessmentPage />} />
           <Route
             path="/explainability"
             element={
