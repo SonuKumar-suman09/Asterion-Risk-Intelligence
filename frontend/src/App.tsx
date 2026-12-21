@@ -7,6 +7,7 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
+import { DataManagementPage } from "@/pages/DataManagementPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -31,16 +32,7 @@ export function AppRoutes() {
               />
             }
           />
-          <Route
-            path="/data"
-            element={
-              <ModulePlaceholderPage
-                title="Data Management"
-                description="Upload, validate, inspect, and audit credit risk CSV datasets."
-                phase="Phase 3"
-              />
-            }
-          />
+          <Route path="/data" element={<DataManagementPage />} />
           <Route
             path="/assessment"
             element={
