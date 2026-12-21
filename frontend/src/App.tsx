@@ -6,7 +6,6 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
-import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { DataManagementPage } from "@/pages/DataManagementPage";
 import { CreditAssessmentPage } from "@/pages/CreditAssessmentPage";
@@ -15,6 +14,7 @@ import { PortfolioAnalyticsPage } from "@/pages/PortfolioAnalyticsPage";
 import { EarlyWarningPage } from "@/pages/EarlyWarningPage";
 import { ScenarioSimulatorPage } from "@/pages/ScenarioSimulatorPage";
 import { ModelMonitoringPage } from "@/pages/ModelMonitoringPage";
+import { ReportsPage } from "@/pages/ReportsPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -37,16 +37,7 @@ export function AppRoutes() {
           <Route path="/early-warning" element={<EarlyWarningPage />} />
           <Route path="/simulator" element={<ScenarioSimulatorPage />} />
           <Route path="/monitoring" element={<ModelMonitoringPage />} />
-          <Route
-            path="/reports"
-            element={
-              <ModulePlaceholderPage
-                title="Reports & Governance"
-                description="Generate PDF/CSV reports and inspect audit logs and user roles."
-                phase="Phase 13"
-              />
-            }
-          />
+          <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>

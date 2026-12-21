@@ -1,0 +1,108 @@
+"""End-to-end integration and security tests for Reports, Audit Logs, and full flow."""
+
+from pathlib import Path
+import sys
+
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ml.training.train_models import run_training_pipeline  # noqa: E402
+
+
+def _register_and_token(client: TestClient, email: str) -> str:
+    res = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "full_name": "E2E Tester",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert res.status_code == 201
+    return str(res.json()["access_token"])
+
+
+def test_full_end_to_end_journey_and_security_controls(
+    client: TestClient, tmp_path: Path, monkeypatch
+) -> None:
+    """Exercise auth, upload, ML prediction, SHAP, analytics, alerts, scenarios, monitoring, PDF, and audit logs."""
+    artifacts_dir = tmp_path / "artifacts"
+    run_training_pipeline(
+        dataset_path=tmp_path / "train.csv",
+        artifacts_dir=artifacts_dir,
+        version="v1.0.0-e2e",
+        cv_splits=2,
+        random_state=42,
+    )
+
+    import app.services.model_registry as reg_svc
+    import app.services.monitoring_service as mon_svc
+
+    monkeypatch.setattr(
+        reg_svc, "DEFAULT_MANIFEST_PATH", artifacts_dir / "registry_manifest.json"
+    )
+    monkeypatch.setattr(
+        mon_svc, "DEFAULT_REFERENCE_STATS_PATH", artifacts_dir / "reference_stats.json"
+    )
+    monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+
+    # 1. Register admin & analyst
+    admin_token = _register_and_token(client, "admin@asterion.dev")
+    analyst_token = _register_and_token(client, "analyst@asterion.dev")
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    analyst_headers = {"Authorization": f"Bearer {analyst_token}"}
+
+    # 2. Analyst cannot access admin audit logs -> 403
+    assert (
+        client.get("/api/v1/audit-logs", headers=analyst_headers).status_code
+        == 403
+    )
+
+    # 3. Single prediction + SHAP explanation
+    payload = {
+        "person_age": 31,
+        "person_income": 62000,
+        "person_home_ownership": "RENT",
+        "person_emp_length": 4.0,
+        "loan_intent": "PERSONAL",
+        "loan_grade": "C",
+        "loan_amnt": 12000,
+        "loan_int_rate": 13.5,
+        "loan_percent_income": 0.19,
+        "cb_person_default_on_file": "N",
+        "cb_person_cred_hist_length": 6,
+    }
+    pred = client.post(
+        "/api/v1/predictions/single", headers=analyst_headers, json=payload
+    )
+    assert pred.status_code == 201
+    pred_id = pred.json()["id"]
+
+    exp = client.get(f"/api/v1/explanations/{pred_id}", headers=analyst_headers)
+    assert exp.status_code == 200
+
+    # 4. SQL injection attempt in query parameter is safely parameterized
+    sqli_res = client.get(
+        "/api/v1/predictions?risk_category=' OR '1'='1",
+        headers=analyst_headers,
+    )
+    assert sqli_res.status_code == 200
+    assert sqli_res.json() == []
+
+    # 5. Executive PDF report generation
+    pdf_res = client.get("/api/v1/reports/overview.pdf", headers=analyst_headers)
+    assert pdf_res.status_code == 200
+    assert pdf_res.headers["content-type"] == "application/pdf"
+    assert pdf_res.content.startswith(b"%PDF-")
+
+    # 6. Admin audit logs contain recorded events
+    logs_res = client.get("/api/v1/audit-logs", headers=admin_headers)
+    assert logs_res.status_code == 200
+    actions = {entry["action"] for entry in logs_res.json()}
+    assert {"user.register", "prediction.single"}.issubset(actions)

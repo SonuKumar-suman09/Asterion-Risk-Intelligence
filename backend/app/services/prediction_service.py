@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -41,6 +42,8 @@ def categorize_risk(probability: float) -> str:
 
 def load_model_bundle(model_version: ModelVersion) -> dict[str, Any]:
     """Load serialized joblib bundle for a registered ModelVersion."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
     artifact_path = Path(model_version.artifact_path)
     if not artifact_path.is_absolute():
         artifact_path = REPO_ROOT / artifact_path
@@ -148,8 +151,10 @@ def predict_dataset_batch(
 
     has_actual = "loan_status" in df.columns
     breakdown = {"low": 0, "medium": 0, "high": 0}
-    records_dict = features_df.where(pd.notnull(features_df), None).to_dict(
-        orient="records"
+    records_dict = (
+        features_df.astype(object)
+        .where(pd.notnull(features_df), None)
+        .to_dict(orient="records")
     )
 
     for idx, raw_row in enumerate(records_dict):

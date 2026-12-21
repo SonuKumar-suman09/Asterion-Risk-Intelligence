@@ -1,7 +1,8 @@
 """FastAPI application entrypoint for ASTERION."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.alerts import router as alerts_router
 from app.api.analytics import router as analytics_router
@@ -11,8 +12,12 @@ from app.api.explanations import router as explanations_router
 from app.api.models import router as models_router
 from app.api.monitoring import router as monitoring_router
 from app.api.predictions import router as predictions_router
+from app.api.reports import router as reports_router
 from app.api.scenarios import router as scenarios_router
 from app.core.config import get_settings
+from app.core.logging_config import configure_logging
+
+logger = configure_logging()
 
 
 def create_app() -> FastAPI:
@@ -34,6 +39,21 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
+        logger.error(
+            "Unhandled error on %s %s: %s",
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "An unexpected internal error occurred."},
+        )
+
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(datasets_router, prefix=settings.api_v1_prefix)
     app.include_router(models_router, prefix=settings.api_v1_prefix)
@@ -43,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(alerts_router, prefix=settings.api_v1_prefix)
     app.include_router(scenarios_router, prefix=settings.api_v1_prefix)
     app.include_router(monitoring_router, prefix=settings.api_v1_prefix)
+    app.include_router(reports_router, prefix=settings.api_v1_prefix)
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:

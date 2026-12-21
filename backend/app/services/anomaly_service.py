@@ -122,7 +122,11 @@ def run_isolation_forest_scan(
     raw_scores = iforest.decision_function(X_t)
 
     created_alerts: list[Alert] = []
-    snapshots = X_scan.where(pd.notnull(X_scan), None).to_dict(orient="records")
+    snapshots = (
+        X_scan.astype(object)
+        .where(pd.notnull(X_scan), None)
+        .to_dict(orient="records")
+    )
 
     for idx, label in enumerate(preds_label):
         if int(label) != -1:
