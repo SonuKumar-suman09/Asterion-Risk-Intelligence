@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
@@ -19,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
+import { apiRequest } from "@/services/apiClient";
+import type { ModelVersion } from "@/types/monitoring";
 
 const NAV_ITEMS = [
   { to: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -37,6 +40,16 @@ export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const activeModelQuery = useQuery({
+    queryKey: ["active-model-badge"],
+    queryFn: () => apiRequest<ModelVersion>("/models/active"),
+    enabled: Boolean(user),
+    retry: false,
+  });
+
+  const activeModel = activeModelQuery.data;
+  const activeRocAuc = activeModel?.metrics?.[0]?.roc_auc;
 
   const handleLogout = async () => {
     await logout();
@@ -90,10 +103,27 @@ export function DashboardLayout() {
 
       <div className="border-t border-asterion-border p-4">
         <div className="rounded-lg bg-asterion-bg/80 p-3 border border-asterion-border">
-          <p className="text-xs font-medium text-asterion-text">Active Model</p>
-          <p className="mt-0.5 text-xs text-asterion-muted">
-            Not yet trained (Phase 5)
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-asterion-text">Active Model</p>
+            {activeModel && (
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            )}
+          </div>
+          {activeModel ? (
+            <div className="mt-1 space-y-0.5">
+              <p className="font-mono text-xs text-asterion-accent truncate">
+                {activeModel.model_name}
+              </p>
+              <p className="text-[11px] text-asterion-muted">
+                {activeModel.version}
+                {activeRocAuc !== undefined ? ` · AUC ${activeRocAuc}` : ""}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-0.5 text-xs text-asterion-muted">
+              Loading model registry...
+            </p>
+          )}
         </div>
       </div>
     </div>

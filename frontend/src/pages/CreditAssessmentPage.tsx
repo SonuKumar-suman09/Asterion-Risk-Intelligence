@@ -152,7 +152,7 @@ export function CreditAssessmentPage() {
               </div>
 
               <div>
-                <label className="text-xs text-asterion-muted">Annual Income ($)</label>
+                <label className="text-xs text-asterion-muted">Annual Income (₹)</label>
                 <input type="number" className={inputClass} {...register("person_income")} />
               </div>
 
@@ -193,7 +193,7 @@ export function CreditAssessmentPage() {
               </div>
 
               <div>
-                <label className="text-xs text-asterion-muted">Loan Amount ($)</label>
+                <label className="text-xs text-asterion-muted">Loan Amount (₹)</label>
                 <input type="number" className={inputClass} {...register("loan_amnt")} />
               </div>
 
@@ -255,6 +255,23 @@ export function CreditAssessmentPage() {
                 <p className="text-4xl font-bold text-asterion-text">
                   {(latestPrediction.default_probability * 100).toFixed(2)}%
                 </p>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-asterion-bg">
+                  <div
+                    className={`h-full transition-all ${
+                      latestPrediction.risk_category === "low"
+                        ? "bg-emerald-500"
+                        : latestPrediction.risk_category === "medium"
+                        ? "bg-amber-500"
+                        : "bg-rose-500"
+                    }`}
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.max(2, latestPrediction.default_probability * 100)
+                      )}%`,
+                    }}
+                  />
+                </div>
                 <div className="space-y-1 border-t border-asterion-border pt-3 text-xs text-asterion-muted">
                   <p>
                     Model:{" "}
@@ -363,10 +380,10 @@ export function CreditAssessmentPage() {
                         {new Date(p.created_at).toLocaleDateString()}
                       </td>
                       <td className="py-2.5 text-asterion-text">
-                        ${Number(p.input_features.loan_amnt).toLocaleString()}
+                        ₹{Number(p.input_features.loan_amnt).toLocaleString("en-IN")}
                       </td>
                       <td className="py-2.5 text-asterion-text">
-                        ${Number(p.input_features.person_income).toLocaleString()}
+                        ₹{Number(p.input_features.person_income).toLocaleString("en-IN")}
                       </td>
                       <td className="py-2.5 font-mono text-asterion-text">
                         {p.input_features.loan_grade}

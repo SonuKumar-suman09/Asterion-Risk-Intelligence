@@ -314,10 +314,14 @@ export function OverviewPage() {
                       {data.recent_predictions.map((p) => (
                         <tr key={p.id}>
                           <td className="py-2 text-asterion-text">
-                            ${p.loan_amnt?.toLocaleString() ?? "—"}
+                            {p.loan_amnt !== null
+                              ? `₹${p.loan_amnt.toLocaleString("en-IN")}`
+                              : "—"}
                           </td>
                           <td className="py-2 text-asterion-text">
-                            ${p.person_income?.toLocaleString() ?? "—"}
+                            {p.person_income !== null
+                              ? `₹${p.person_income.toLocaleString("en-IN")}`
+                              : "—"}
                           </td>
                           <td className="py-2 font-mono text-asterion-text">
                             {p.loan_grade ?? "—"}

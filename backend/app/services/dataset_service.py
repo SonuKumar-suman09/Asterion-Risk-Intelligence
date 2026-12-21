@@ -35,7 +35,7 @@ CREDIT_RISK_SCHEMA_V1: list[dict[str, Any]] = [
         "name": "person_income",
         "dtype": "float",
         "required": True,
-        "description": "Annual income in USD",
+        "description": "Annual income in INR (₹)",
         "constraints": "value > 0",
     },
     {

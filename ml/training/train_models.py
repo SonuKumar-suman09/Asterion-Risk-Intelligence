@@ -122,11 +122,11 @@ def run_training_pipeline(
             "model_name": "logistic_regression",
             "estimator": LogisticRegression(
                 class_weight="balanced",
-                max_iter=1000,
+                max_iter=1500,
                 random_state=random_state,
             ),
             "param_grid": {
-                "classifier__C": [0.1, 1.0, 5.0],
+                "classifier__C": [0.1, 0.5, 1.0, 5.0],
             },
         },
         {
@@ -134,11 +134,11 @@ def run_training_pipeline(
             "estimator": RandomForestClassifier(
                 class_weight="balanced_subsample",
                 random_state=random_state,
-                n_jobs=-1,
+                n_jobs=1,
             ),
             "param_grid": {
-                "classifier__n_estimators": [120, 200],
-                "classifier__max_depth": [8, 12],
+                "classifier__n_estimators": [200, 300],
+                "classifier__max_depth": [10, 14],
                 "classifier__min_samples_leaf": [3, 5],
             },
         },
@@ -147,13 +147,15 @@ def run_training_pipeline(
             "estimator": XGBClassifier(
                 scale_pos_weight=scale_pos_weight,
                 eval_metric="logloss",
+                subsample=0.85,
+                colsample_bytree=0.85,
                 random_state=random_state,
-                n_jobs=-1,
+                n_jobs=1,
             ),
             "param_grid": {
-                "classifier__n_estimators": [120, 200],
-                "classifier__max_depth": [4, 6],
-                "classifier__learning_rate": [0.05, 0.1],
+                "classifier__n_estimators": [200, 300],
+                "classifier__max_depth": [3, 4],
+                "classifier__learning_rate": [0.03, 0.06],
             },
         },
     ]
@@ -182,7 +184,7 @@ def run_training_pipeline(
             param_grid=spec["param_grid"],
             scoring="roc_auc",
             cv=cv,
-            n_jobs=-1,
+            n_jobs=1 if model_name == "xgboost" else -1,
             refit=True,
         )
         search.fit(X_train, y_train)

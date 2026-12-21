@@ -137,7 +137,7 @@ export function ScenarioSimulatorPage() {
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-[11px] text-asterion-muted">Annual Income ($)</label>
+                  <label className="text-[11px] text-asterion-muted">Annual Income (₹)</label>
                   <input
                     type="number"
                     className={inputClass}
@@ -148,7 +148,7 @@ export function ScenarioSimulatorPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-asterion-muted">Loan Amount ($)</label>
+                  <label className="text-[11px] text-asterion-muted">Loan Amount (₹)</label>
                   <input
                     type="number"
                     className={inputClass}
@@ -221,7 +221,7 @@ export function ScenarioSimulatorPage() {
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-[11px] text-asterion-muted">Annual Income ($)</label>
+                  <label className="text-[11px] text-asterion-muted">Annual Income (₹)</label>
                   <input
                     type="number"
                     className={inputClass}
@@ -232,7 +232,7 @@ export function ScenarioSimulatorPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-asterion-muted">Loan Amount ($)</label>
+                  <label className="text-[11px] text-asterion-muted">Loan Amount (₹)</label>
                   <input
                     type="number"
                     className={inputClass}
