@@ -6,6 +6,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { AppRoutes } from "./App";
 import { setStoredToken } from "./services/apiClient";
 import { authService } from "./services/authService";
+import { analyticsService } from "./services/analyticsService";
 
 describe("ASTERION Phase 2 Auth & Protected Routes", () => {
   beforeEach(() => {
@@ -37,6 +38,19 @@ describe("ASTERION Phase 2 Auth & Protected Routes", () => {
       role: "analyst",
       is_active: true,
       created_at: new Date().toISOString(),
+    });
+    vi.spyOn(analyticsService, "getOverview").mockResolvedValue({
+      total_applications: 0,
+      high_risk_count: 0,
+      medium_risk_count: 0,
+      low_risk_count: 0,
+      avg_predicted_default_probability: null,
+      verified_outcome_count: 0,
+      verified_default_rate: null,
+      risk_distribution: [],
+      monthly_trends: [],
+      active_model: null,
+      recent_predictions: [],
     });
 
     const queryClient = new QueryClient();

@@ -7,9 +7,11 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
+import { OverviewPage } from "@/pages/OverviewPage";
 import { DataManagementPage } from "@/pages/DataManagementPage";
 import { CreditAssessmentPage } from "@/pages/CreditAssessmentPage";
 import { ExplainableAIPage } from "@/pages/ExplainableAIPage";
+import { PortfolioAnalyticsPage } from "@/pages/PortfolioAnalyticsPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -24,29 +26,11 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
           <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route
-            path="/overview"
-            element={
-              <ModulePlaceholderPage
-                title="Executive Overview"
-                description="Portfolio risk KPIs, application trends, and verified model performance."
-                phase="Phase 9"
-              />
-            }
-          />
+          <Route path="/overview" element={<OverviewPage />} />
           <Route path="/data" element={<DataManagementPage />} />
           <Route path="/assessment" element={<CreditAssessmentPage />} />
           <Route path="/explainability" element={<ExplainableAIPage />} />
-          <Route
-            path="/portfolio"
-            element={
-              <ModulePlaceholderPage
-                title="Portfolio Analytics"
-                description="Distributions, correlations, segmentation, and risk concentration."
-                phase="Phase 9"
-              />
-            }
-          />
+          <Route path="/portfolio" element={<PortfolioAnalyticsPage />} />
           <Route
             path="/early-warning"
             element={
