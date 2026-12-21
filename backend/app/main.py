@@ -1,5 +1,7 @@
 """FastAPI application entrypoint for ASTERION."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -14,6 +16,7 @@ from app.api.monitoring import router as monitoring_router
 from app.api.predictions import router as predictions_router
 from app.api.reports import router as reports_router
 from app.api.scenarios import router as scenarios_router
+from app.core.bootstrap import bootstrap_initial_admin_from_env
 from app.core.config import get_settings
 from app.core.logging_config import configure_logging
 
@@ -24,11 +27,17 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
     settings = get_settings()
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        bootstrap_initial_admin_from_env()
+        yield
+
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=lifespan,
     )
 
     app.add_middleware(
