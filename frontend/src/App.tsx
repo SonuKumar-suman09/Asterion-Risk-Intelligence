@@ -9,6 +9,7 @@ import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
 import { DataManagementPage } from "@/pages/DataManagementPage";
 import { CreditAssessmentPage } from "@/pages/CreditAssessmentPage";
+import { ExplainableAIPage } from "@/pages/ExplainableAIPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -35,16 +36,7 @@ export function AppRoutes() {
           />
           <Route path="/data" element={<DataManagementPage />} />
           <Route path="/assessment" element={<CreditAssessmentPage />} />
-          <Route
-            path="/explainability"
-            element={
-              <ModulePlaceholderPage
-                title="Explainable AI"
-                description="Global feature importance and local SHAP waterfall explanations."
-                phase="Phase 8"
-              />
-            }
-          />
+          <Route path="/explainability" element={<ExplainableAIPage />} />
           <Route
             path="/portfolio"
             element={
