@@ -129,8 +129,22 @@ export function ReportsPage() {
                         <td className="py-2 font-mono text-asterion-text">
                           {log.resource_type}
                         </td>
-                        <td className="py-2 font-mono text-asterion-muted">
-                          {JSON.stringify(log.details)}
+                        <td className="py-2.5 text-asterion-muted">
+                          {Object.keys(log.details).length === 0 ? (
+                            <span>—</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {Object.entries(log.details).map(([k, v]) => (
+                                <span
+                                  key={k}
+                                  className="rounded border border-asterion-border bg-asterion-bg px-2 py-0.5 font-mono text-[11px] text-asterion-text"
+                                >
+                                  <span className="text-asterion-muted">{k}:</span>{" "}
+                                  {String(v)}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}
