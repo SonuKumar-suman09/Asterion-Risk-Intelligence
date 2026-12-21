@@ -6,69 +6,81 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.bootstrap import ensure_admin_user
 from app.core.security import create_access_token
 from app.models.entities import AuditLog, User
 
 
-def test_register_login_and_rbac_flow(
+def test_public_register_defaults_to_analyst_and_rbac_enforced(
     client: TestClient, db_session: Session
 ) -> None:
-    """First registered user is admin; second is analyst; RBAC enforces admin routes."""
-    # 1. Register first user -> admin
-    res_admin = client.post(
+    """Even the first public registrant receives analyst; admin must be provisioned explicitly."""
+    # 1. First public registration -> analyst (even if client tries to send role=admin)
+    res_first = client.post(
         "/api/v1/auth/register",
         json={
-            "email": "admin@asterion.dev",
-            "full_name": "Admin User",
+            "email": "first_public@asterion.dev",
+            "full_name": "First Public User",
             "password": "StrongPassword123!",
+            "role": "admin",
         },
     )
-    assert res_admin.status_code == 201
-    admin_data = res_admin.json()
-    assert admin_data["user"]["role"] == "admin"
-    assert "access_token" in admin_data
-    admin_token = admin_data["access_token"]
+    assert res_first.status_code == 201
+    first_data = res_first.json()
+    assert first_data["user"]["role"] == "analyst"
+    analyst_token = first_data["access_token"]
+    analyst_id = first_data["user"]["id"]
 
     # Password must never be stored in plain text
-    db_admin = db_session.scalar(
-        select(User).where(User.email == "admin@asterion.dev")
+    db_first = db_session.scalar(
+        select(User).where(User.email == "first_public@asterion.dev")
     )
-    assert db_admin is not None
-    assert db_admin.hashed_password != "StrongPassword123!"
-    assert db_admin.hashed_password.startswith("$2")
+    assert db_first is not None
+    assert db_first.hashed_password != "StrongPassword123!"
+    assert db_first.hashed_password.startswith("$2")
 
-    # 2. Duplicate registration returns 409
+    # 2. Analyst cannot access admin-only endpoints or escalate own role
+    assert (
+        client.get(
+            "/api/v1/auth/users",
+            headers={"Authorization": f"Bearer {analyst_token}"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.patch(
+            f"/api/v1/auth/users/{analyst_id}/role",
+            headers={"Authorization": f"Bearer {analyst_token}"},
+            json={"role": "admin"},
+        ).status_code
+        == 403
+    )
+
+    # 3. Duplicate registration returns 409
     res_dup = client.post(
         "/api/v1/auth/register",
         json={
-            "email": "admin@asterion.dev",
+            "email": "first_public@asterion.dev",
             "full_name": "Duplicate",
             "password": "StrongPassword123!",
         },
     )
     assert res_dup.status_code == 409
 
-    # 3. Register second user -> analyst
-    res_analyst = client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": "analyst@asterion.dev",
-            "full_name": "Risk Analyst",
-            "password": "AnalystPassword123!",
-        },
+    # 4. Explicit admin provisioning + login
+    ensure_admin_user(
+        db_session,
+        email="admin@asterion.dev",
+        password="AdminPassword123!",
+        full_name="Explicit Admin",
     )
-    assert res_analyst.status_code == 201
-    analyst_data = res_analyst.json()
-    assert analyst_data["user"]["role"] == "analyst"
-    analyst_token = analyst_data["access_token"]
-    analyst_id = analyst_data["user"]["id"]
-
-    # 4. Analyst cannot access admin-only user list
-    res_forbidden = client.get(
-        "/api/v1/auth/users",
-        headers={"Authorization": f"Bearer {analyst_token}"},
+    admin_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "admin@asterion.dev", "password": "AdminPassword123!"},
     )
-    assert res_forbidden.status_code == 403
+    assert admin_login.status_code == 200
+    assert admin_login.json()["user"]["role"] == "admin"
+    admin_token = admin_login.json()["access_token"]
 
     # 5. Admin can list users and promote analyst
     res_users = client.get(
@@ -89,7 +101,7 @@ def test_register_login_and_rbac_flow(
     # 6. Audit logs recorded
     logs = db_session.scalars(select(AuditLog)).all()
     actions = {log.action for log in logs}
-    assert {"user.register", "user.role_updated"}.issubset(actions)
+    assert {"user.register", "user.login", "user.role_updated"}.issubset(actions)
 
 
 def test_login_me_and_token_validation(client: TestClient) -> None:
@@ -141,7 +153,7 @@ def test_login_me_and_token_validation(client: TestClient) -> None:
     # Expired token -> 401
     expired = create_access_token(
         subject=user_id,
-        role="admin",
+        role="analyst",
         expires_delta=timedelta(minutes=-5),
     )
     expired_res = client.get(

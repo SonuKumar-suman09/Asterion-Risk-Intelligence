@@ -5,6 +5,9 @@ from pathlib import Path
 import sys
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.core.bootstrap import ensure_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -27,7 +30,7 @@ def _register_user(client: TestClient, email: str) -> str:
 
 
 def test_training_pipeline_and_model_registry_api(
-    client: TestClient, tmp_path: Path, monkeypatch
+    client: TestClient, db_session: Session, tmp_path: Path, monkeypatch
 ) -> None:
     """Verify training produces 3 calibrated models and registry API syncs/activates them."""
     artifacts_dir = tmp_path / "artifacts"
@@ -64,7 +67,17 @@ def test_training_pipeline_and_model_registry_api(
         reg_svc, "DEFAULT_MANIFEST_PATH", artifacts_dir / "registry_manifest.json"
     )
 
-    admin_token = _register_user(client, "admin@asterion.dev")
+    ensure_admin_user(
+        db_session,
+        email="admin@asterion.dev",
+        password="StrongPassword123!",
+    )
+    admin_token = str(
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@asterion.dev", "password": "StrongPassword123!"},
+        ).json()["access_token"]
+    )
     analyst_token = _register_user(client, "analyst@asterion.dev")
 
     # Analyst cannot trigger sync

@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_admin
@@ -33,7 +33,7 @@ def register_user(
     request: Request,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
-    """Register a new user. The first user in the system is assigned admin; subsequent signups default to analyst."""
+    """Register a new public user. Always assigns the least-privilege `analyst` role."""
     normalized_email = payload.email.strip().lower()
     existing = db.scalar(select(User).where(User.email == normalized_email))
     if existing is not None:
@@ -42,8 +42,7 @@ def register_user(
             detail="An account with this email already exists.",
         )
 
-    user_count = db.scalar(select(func.count()).select_from(User)) or 0
-    assigned_role = "admin" if user_count == 0 else "analyst"
+    assigned_role = "analyst"
 
     user = User(
         email=normalized_email,

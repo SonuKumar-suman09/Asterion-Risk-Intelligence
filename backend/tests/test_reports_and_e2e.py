@@ -4,6 +4,9 @@ from pathlib import Path
 import sys
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.core.bootstrap import ensure_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -26,7 +29,7 @@ def _register_and_token(client: TestClient, email: str) -> str:
 
 
 def test_full_end_to_end_journey_and_security_controls(
-    client: TestClient, tmp_path: Path, monkeypatch
+    client: TestClient, db_session: Session, tmp_path: Path, monkeypatch
 ) -> None:
     """Exercise auth, upload, ML prediction, SHAP, analytics, alerts, scenarios, monitoring, PDF, and audit logs."""
     artifacts_dir = tmp_path / "artifacts"
@@ -52,8 +55,18 @@ def test_full_end_to_end_journey_and_security_controls(
 
     get_settings.cache_clear()
 
-    # 1. Register admin & analyst
-    admin_token = _register_and_token(client, "admin@asterion.dev")
+    # 1. Explicit admin provisioning + public analyst registration
+    ensure_admin_user(
+        db_session,
+        email="admin@asterion.dev",
+        password="StrongPassword123!",
+    )
+    admin_token = str(
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@asterion.dev", "password": "StrongPassword123!"},
+        ).json()["access_token"]
+    )
     analyst_token = _register_and_token(client, "analyst@asterion.dev")
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
     analyst_headers = {"Authorization": f"Bearer {analyst_token}"}
