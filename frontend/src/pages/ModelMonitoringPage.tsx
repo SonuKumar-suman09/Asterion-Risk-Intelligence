@@ -1,0 +1,356 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { EmptyState, LoadingState } from "@/components/ui/StateViews";
+import { monitoringService } from "@/services/monitoringService";
+import { useAuth } from "@/context/AuthContext";
+
+const DRIFT_TONE: Record<string, "low" | "medium" | "high"> = {
+  stable: "low",
+  moderate_shift: "medium",
+  significant_drift: "high",
+};
+
+export function ModelMonitoringPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const overviewQuery = useQuery({
+    queryKey: ["monitoring-overview"],
+    queryFn: () => monitoringService.getOverview(),
+  });
+
+  const driftQuery = useQuery({
+    queryKey: ["monitoring-drift"],
+    queryFn: () => monitoringService.getDrift(),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (modelId: string) => monitoringService.activateModel(modelId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["monitoring-overview"] });
+    },
+  });
+
+  const ov = overviewQuery.data;
+  const drift = driftQuery.data;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-asterion-text">
+            Model Monitoring &amp; Governance
+          </h1>
+          <p className="mt-1 text-sm text-asterion-muted">
+            Monitor registered model versions, PSI data drift, prediction score distributions, verified performance, and fairness.
+          </p>
+        </div>
+        {ov && (
+          <Badge tone="neutral">
+            Ref Dataset: {ov.reference_row_count.toLocaleString()} rows
+          </Badge>
+        )}
+      </div>
+
+      {overviewQuery.isLoading ? (
+        <LoadingState label="Loading model monitoring telemetry..." />
+      ) : !ov ? (
+        <EmptyState
+          title="Monitoring telemetry unavailable"
+          description="Train and register a model to begin monitoring."
+        />
+      ) : (
+        <div className="space-y-6">
+          {/* Model Registry Comparison */}
+          <Card>
+            <CardHeader>
+              <h2 className="text-base font-semibold text-asterion-text">
+                Model Registry &amp; Test Comparison
+              </h2>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-asterion-border text-asterion-muted">
+                    <th className="pb-2 font-medium">Model</th>
+                    <th className="pb-2 font-medium">Version</th>
+                    <th className="pb-2 font-medium">ROC-AUC</th>
+                    <th className="pb-2 font-medium">PR-AUC</th>
+                    <th className="pb-2 font-medium">F1</th>
+                    <th className="pb-2 font-medium">Brier</th>
+                    <th className="pb-2 font-medium">Status</th>
+                    {user?.role === "admin" && (
+                      <th className="pb-2 font-medium">Action</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-asterion-border">
+                  {ov.registered_models.map((m) => {
+                    const tm = m.metrics[0];
+                    return (
+                      <tr key={m.id}>
+                        <td className="py-2.5 font-mono text-asterion-text">
+                          {m.model_name}
+                        </td>
+                        <td className="py-2.5 font-mono text-asterion-muted">
+                          {m.version}
+                        </td>
+                        <td className="py-2.5 font-mono text-asterion-text">
+                          {tm?.roc_auc ?? "—"}
+                        </td>
+                        <td className="py-2.5 font-mono text-asterion-text">
+                          {tm?.pr_auc ?? "—"}
+                        </td>
+                        <td className="py-2.5 font-mono text-asterion-text">
+                          {tm?.f1_score ?? "—"}
+                        </td>
+                        <td className="py-2.5 font-mono text-asterion-text">
+                          {tm?.brier_score ?? "—"}
+                        </td>
+                        <td className="py-2.5">
+                          <Badge tone={m.is_active ? "teal" : "neutral"}>
+                            {m.is_active ? "ACTIVE" : "STANDBY"}
+                          </Badge>
+                        </td>
+                        {user?.role === "admin" && (
+                          <td className="py-2.5">
+                            {!m.is_active && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => activateMutation.mutate(m.id)}
+                              >
+                                Activate
+                              </Button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+
+          {/* Prediction Distribution & Live Verified Performance */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Prediction Score Distribution ({ov.prediction_volume_total} scored)
+                </h2>
+              </CardHeader>
+              <CardContent className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={ov.prediction_distribution}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                    <XAxis dataKey="bin_label" stroke="#94A3B8" fontSize={11} />
+                    <YAxis stroke="#94A3B8" fontSize={11} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#111827",
+                        borderColor: "#1E293B",
+                        color: "#F8FAFC",
+                      }}
+                    />
+                    <Bar dataKey="count" fill="#14B8A6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Live Verified Performance
+                </h2>
+              </CardHeader>
+              <CardContent>
+                {ov.live_performance ? (
+                  <div className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3">
+                    <div>
+                      <span className="text-asterion-muted">Verified Labels</span>
+                      <p className="mt-1 text-lg font-bold text-asterion-text">
+                        {ov.live_performance.verified_count}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-asterion-muted">ROC-AUC</span>
+                      <p className="mt-1 text-lg font-bold text-asterion-accent">
+                        {ov.live_performance.roc_auc ?? "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-asterion-muted">PR-AUC</span>
+                      <p className="mt-1 text-lg font-bold text-asterion-text">
+                        {ov.live_performance.pr_auc ?? "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-asterion-muted">F1 Score</span>
+                      <p className="mt-1 text-lg font-bold text-asterion-text">
+                        {ov.live_performance.f1_score}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-asterion-muted">Precision</span>
+                      <p className="mt-1 text-lg font-bold text-asterion-text">
+                        {ov.live_performance.precision_score}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-asterion-muted">Brier Score</span>
+                      <p className="mt-1 text-lg font-bold text-asterion-text">
+                        {ov.live_performance.brier_score}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-asterion-border bg-asterion-bg p-4 text-xs text-asterion-muted">
+                    {ov.live_performance_status} Live accuracy and AUC are never estimated without verified ground-truth outcomes.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* PSI Feature Drift */}
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Data Drift &amp; Population Stability Index (PSI)
+                </h2>
+                {drift && (
+                  <p className="text-xs text-asterion-muted">
+                    Inference sample: {drift.current_sample_count} records ·
+                    Reference: {drift.reference_row_count.toLocaleString()} training rows
+                  </p>
+                )}
+              </div>
+              {drift?.overall_psi !== null && drift?.overall_psi !== undefined && (
+                <Badge tone={DRIFT_TONE[drift.overall_status] ?? "neutral"}>
+                  Mean PSI: {drift.overall_psi} ({drift.overall_status})
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent>
+              {!drift?.features.length ? (
+                <p className="text-xs text-asterion-muted">
+                  Score applications in Credit Assessment to measure feature distribution drift against the training reference.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-asterion-border text-asterion-muted">
+                        <th className="pb-2 font-medium">Feature</th>
+                        <th className="pb-2 font-medium">Type</th>
+                        <th className="pb-2 font-medium">PSI</th>
+                        <th className="pb-2 font-medium">Reference</th>
+                        <th className="pb-2 font-medium">Current</th>
+                        <th className="pb-2 font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-asterion-border">
+                      {drift.features.map((f) => (
+                        <tr key={f.feature}>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {f.feature}
+                          </td>
+                          <td className="py-2 text-asterion-muted">
+                            {f.feature_type}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {f.psi.toFixed(4)}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-muted">
+                            {f.reference_summary}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {f.current_summary}
+                          </td>
+                          <td className="py-2">
+                            <Badge tone={DRIFT_TONE[f.status] ?? "neutral"}>
+                              {f.status.replace("_", " ").toUpperCase()}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Fairness Evaluation */}
+          <Card>
+            <CardHeader>
+              <h2 className="text-base font-semibold text-asterion-text">
+                Responsible Fairness Evaluation
+              </h2>
+              <p className="text-xs text-asterion-muted">{ov.fairness_note}</p>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              {!ov.fairness_evaluation.length ? (
+                <p className="text-xs text-asterion-muted">
+                  No scored records available for group-level fairness evaluation yet.
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-asterion-border text-asterion-muted">
+                      <th className="pb-2 font-medium">Attribute</th>
+                      <th className="pb-2 font-medium">Group</th>
+                      <th className="pb-2 font-medium">Count</th>
+                      <th className="pb-2 font-medium">Avg Pred Prob</th>
+                      <th className="pb-2 font-medium">High-Risk Rate</th>
+                      <th className="pb-2 font-medium">Verified Default Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-asterion-border">
+                    {ov.fairness_evaluation.map((row) => (
+                      <tr key={`${row.attribute}-${row.group}`}>
+                        <td className="py-2 font-mono text-asterion-muted">
+                          {row.attribute}
+                        </td>
+                        <td className="py-2 font-medium text-asterion-text">
+                          {row.group}
+                        </td>
+                        <td className="py-2 text-asterion-text">{row.count}</td>
+                        <td className="py-2 font-mono text-asterion-text">
+                          {(row.avg_predicted_probability * 100).toFixed(2)}%
+                        </td>
+                        <td className="py-2 font-mono text-asterion-text">
+                          {(row.high_risk_rate * 100).toFixed(2)}%
+                        </td>
+                        <td className="py-2 font-mono text-asterion-muted">
+                          {row.verified_default_rate !== null
+                            ? `${(row.verified_default_rate * 100).toFixed(2)}%`
+                            : "N/A"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

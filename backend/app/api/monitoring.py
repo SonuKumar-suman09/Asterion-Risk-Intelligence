@@ -1,0 +1,52 @@
+"""Model Monitoring & Drift REST API endpoints."""
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.models.entities import User
+from app.schemas.model_registry import ModelVersionResponse
+from app.schemas.monitoring import (
+    DriftResponse,
+    MonitoringOverviewResponse,
+)
+from app.services.monitoring_service import (
+    compute_feature_drift,
+    compute_monitoring_overview,
+)
+
+router = APIRouter(prefix="/monitoring", tags=["Model Monitoring"])
+
+
+@router.get("/overview", response_model=MonitoringOverviewResponse)
+def get_monitoring_overview(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MonitoringOverviewResponse:
+    """Return model versions, prediction volumes, verified-outcome metrics, and fairness stats."""
+    data = compute_monitoring_overview(db, user=current_user)
+    return MonitoringOverviewResponse(
+        monitoring_timestamp=data["monitoring_timestamp"],
+        reference_row_count=data["reference_row_count"],
+        registered_models=[
+            ModelVersionResponse.model_validate(m)
+            for m in data["registered_models"]
+        ],
+        prediction_volume_total=data["prediction_volume_total"],
+        prediction_distribution=data["prediction_distribution"],
+        verified_outcome_count=data["verified_outcome_count"],
+        live_performance_status=data["live_performance_status"],
+        live_performance=data["live_performance"],
+        fairness_evaluation=data["fairness_evaluation"],
+    )
+
+
+@router.get("/drift", response_model=DriftResponse)
+def get_monitoring_drift(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DriftResponse:
+    """Return Population Stability Index (PSI) and feature distribution shifts."""
+    data = compute_feature_drift(db, user=current_user)
+    return DriftResponse(**data)

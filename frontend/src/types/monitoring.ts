@@ -1,0 +1,77 @@
+export interface ModelMetric {
+  id: string;
+  split: string;
+  accuracy: number;
+  precision_score: number;
+  recall_score: number;
+  f1_score: number;
+  roc_auc: number;
+  pr_auc: number;
+  log_loss: number;
+  brier_score: number | null;
+}
+
+export interface ModelVersion {
+  id: string;
+  model_name: string;
+  version: string;
+  is_active: boolean;
+  trained_at: string;
+  metrics: ModelMetric[];
+}
+
+export interface ScoreBin {
+  bin_label: string;
+  count: number;
+}
+
+export interface LivePerformanceMetrics {
+  verified_count: number;
+  accuracy: number;
+  precision_score: number;
+  recall_score: number;
+  f1_score: number;
+  roc_auc: number | null;
+  pr_auc: number | null;
+  brier_score: number;
+}
+
+export interface FairnessGroupMetric {
+  attribute: string;
+  group: string;
+  count: number;
+  avg_predicted_probability: number;
+  high_risk_rate: number;
+  verified_default_rate: number | null;
+}
+
+export interface MonitoringOverview {
+  monitoring_timestamp: string;
+  reference_row_count: number;
+  registered_models: ModelVersion[];
+  prediction_volume_total: number;
+  prediction_distribution: ScoreBin[];
+  verified_outcome_count: number;
+  live_performance_status: string;
+  live_performance: LivePerformanceMetrics | null;
+  fairness_evaluation: FairnessGroupMetric[];
+  fairness_note: string;
+}
+
+export interface FeatureDriftItem {
+  feature: string;
+  feature_type: "numeric" | "categorical";
+  psi: number;
+  status: "stable" | "moderate_shift" | "significant_drift";
+  reference_summary: string;
+  current_summary: string;
+}
+
+export interface DriftResponse {
+  monitoring_timestamp: string;
+  reference_row_count: number;
+  current_sample_count: number;
+  overall_psi: number | null;
+  overall_status: string;
+  features: FeatureDriftItem[];
+}
