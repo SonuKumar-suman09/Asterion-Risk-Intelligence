@@ -8,6 +8,7 @@ export default defineConfig({
     baseURL: "http://localhost:5173",
     channel: "chrome",
     headless: true,
+    video: "on",
     viewport: { width: 1440, height: 900 },
   },
 });
