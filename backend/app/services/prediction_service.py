@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import sys
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import Dataset, ModelVersion, Prediction, User
 from app.services.model_registry import REPO_ROOT, get_active_model
+from app.services.storage import get_storage_backend
 
 REQUIRED_FEATURE_ORDER = [
     "person_age",
@@ -145,14 +147,14 @@ def predict_dataset_batch(
             detail="You do not have access to this dataset.",
         )
 
-    csv_path = Path(dataset.file_path)
-    if not csv_path.exists():
+    storage = get_storage_backend()
+    if not storage.exists(dataset.file_path):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Dataset CSV file is missing on disk.",
+            detail="Dataset CSV file is missing in storage.",
         )
 
-    df = pd.read_csv(csv_path)
+    df = pd.read_csv(io.BytesIO(storage.get_bytes(dataset.file_path)))
     if df.empty:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

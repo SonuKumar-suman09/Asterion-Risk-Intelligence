@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import Alert, Dataset, Prediction, User
 from app.services.model_registry import REPO_ROOT
+from app.services.storage import get_storage_backend
 
 ANOMALY_NUMERIC_COLS = [
     "person_age",
@@ -64,13 +66,13 @@ def run_isolation_forest_scan(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have access to this dataset.",
             )
-        csv_path = Path(dataset.file_path)
-        if not csv_path.exists():
+        storage = get_storage_backend()
+        if not storage.exists(dataset.file_path):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Dataset CSV file is missing.",
+                detail="Dataset CSV file is missing in storage.",
             )
-        df = pd.read_csv(csv_path).head(2000)
+        df = pd.read_csv(io.BytesIO(storage.get_bytes(dataset.file_path))).head(2000)
         prediction_ids = [None] * len(df)
     else:
         stmt = select(Prediction).order_by(Prediction.created_at.desc()).limit(500)

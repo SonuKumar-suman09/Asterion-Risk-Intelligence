@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.entities import Dataset, DatasetColumn, User
+from app.services.storage import get_storage_backend
 
 ALLOWED_CONTENT_TYPES = {
     "text/csv",
@@ -290,18 +291,16 @@ async def validate_and_ingest_csv(
         "has_target_label": "loan_status" in df.columns,
     }
 
-    upload_root = Path(settings.upload_dir)
-    upload_root.mkdir(parents=True, exist_ok=True)
+    storage = get_storage_backend()
     dataset_id = uuid.uuid4()
-    stored_path = upload_root / f"{dataset_id}.csv"
-    stored_path.write_bytes(raw_bytes)
+    storage_ref = storage.put_bytes(f"{dataset_id}.csv", raw_bytes)
 
     dataset = Dataset(
         id=dataset_id,
         uploaded_by=user.id,
         name=(dataset_name or Path(filename).stem).strip()[:255],
         filename=filename[:255],
-        file_path=str(stored_path),
+        file_path=storage_ref,
         row_count=row_count,
         column_count=col_count,
         missing_pct=missing_pct,
@@ -333,12 +332,13 @@ async def validate_and_ingest_csv(
 def read_dataset_preview(
     dataset: Dataset, *, offset: int = 0, limit: int = 25
 ) -> tuple[list[dict[str, Any]], int]:
-    """Read a paginated preview of rows from the stored CSV file."""
-    path = Path(dataset.file_path)
-    if not path.exists():
+    """Read a paginated preview of rows from the configured storage backend."""
+    storage = get_storage_backend()
+    if not storage.exists(dataset.file_path):
         return [], 0
 
-    df = pd.read_csv(path)
+    raw_bytes = storage.get_bytes(dataset.file_path)
+    df = pd.read_csv(io.BytesIO(raw_bytes))
     total = int(len(df))
     sliced = df.iloc[offset : offset + limit]
     # Replace NaN/NaT with None so JSON serialization is strictly valid

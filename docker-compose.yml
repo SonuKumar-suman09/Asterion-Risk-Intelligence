@@ -32,6 +32,9 @@ services:
       CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173"]'
     ports:
       - "8000:8000"
+    volumes:
+      - asterion_uploads:/app/backend/uploads
 
 volumes:
   asterion_pgdata:
+  asterion_uploads:
