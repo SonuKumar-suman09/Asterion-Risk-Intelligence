@@ -12,6 +12,7 @@ import { DataManagementPage } from "@/pages/DataManagementPage";
 import { CreditAssessmentPage } from "@/pages/CreditAssessmentPage";
 import { ExplainableAIPage } from "@/pages/ExplainableAIPage";
 import { PortfolioAnalyticsPage } from "@/pages/PortfolioAnalyticsPage";
+import { EarlyWarningPage } from "@/pages/EarlyWarningPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -31,16 +32,7 @@ export function AppRoutes() {
           <Route path="/assessment" element={<CreditAssessmentPage />} />
           <Route path="/explainability" element={<ExplainableAIPage />} />
           <Route path="/portfolio" element={<PortfolioAnalyticsPage />} />
-          <Route
-            path="/early-warning"
-            element={
-              <ModulePlaceholderPage
-                title="Early Warning System"
-                description="Isolation Forest anomaly detection and alert triage."
-                phase="Phase 10"
-              />
-            }
-          />
+          <Route path="/early-warning" element={<EarlyWarningPage />} />
           <Route
             path="/simulator"
             element={
