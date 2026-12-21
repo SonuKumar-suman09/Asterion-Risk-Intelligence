@@ -13,6 +13,7 @@ import { CreditAssessmentPage } from "@/pages/CreditAssessmentPage";
 import { ExplainableAIPage } from "@/pages/ExplainableAIPage";
 import { PortfolioAnalyticsPage } from "@/pages/PortfolioAnalyticsPage";
 import { EarlyWarningPage } from "@/pages/EarlyWarningPage";
+import { ScenarioSimulatorPage } from "@/pages/ScenarioSimulatorPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -33,16 +34,7 @@ export function AppRoutes() {
           <Route path="/explainability" element={<ExplainableAIPage />} />
           <Route path="/portfolio" element={<PortfolioAnalyticsPage />} />
           <Route path="/early-warning" element={<EarlyWarningPage />} />
-          <Route
-            path="/simulator"
-            element={
-              <ModulePlaceholderPage
-                title="What-If Scenario Simulator"
-                description="Compare baseline and modified applicant scenarios using the production pipeline."
-                phase="Phase 11"
-              />
-            }
-          />
+          <Route path="/simulator" element={<ScenarioSimulatorPage />} />
           <Route
             path="/monitoring"
             element={
