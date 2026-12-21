@@ -152,7 +152,7 @@ export function CreditAssessmentPage() {
               </div>
 
               <div>
-                <label className="text-xs text-asterion-muted">Annual Income ($)</label>
+                <label className="text-xs text-asterion-muted">Annual Income (₹)</label>
                 <input type="number" className={inputClass} {...register("person_income")} />
               </div>
 
@@ -193,7 +193,7 @@ export function CreditAssessmentPage() {
               </div>
 
               <div>
-                <label className="text-xs text-asterion-muted">Loan Amount ($)</label>
+                <label className="text-xs text-asterion-muted">Loan Amount (₹)</label>
                 <input type="number" className={inputClass} {...register("loan_amnt")} />
               </div>
 
@@ -363,10 +363,10 @@ export function CreditAssessmentPage() {
                         {new Date(p.created_at).toLocaleDateString()}
                       </td>
                       <td className="py-2.5 text-asterion-text">
-                        ${Number(p.input_features.loan_amnt).toLocaleString()}
+                        ₹{Number(p.input_features.loan_amnt).toLocaleString("en-IN")}
                       </td>
                       <td className="py-2.5 text-asterion-text">
-                        ${Number(p.input_features.person_income).toLocaleString()}
+                        ₹{Number(p.input_features.person_income).toLocaleString("en-IN")}
                       </td>
                       <td className="py-2.5 font-mono text-asterion-text">
                         {p.input_features.loan_grade}

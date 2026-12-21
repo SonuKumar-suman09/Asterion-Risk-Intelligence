@@ -128,7 +128,7 @@ export function PortfolioAnalyticsPage() {
             <Card>
               <CardHeader>
                 <h2 className="text-sm font-semibold text-asterion-text">
-                  Income Distribution ($)
+                  Income Distribution (₹)
                 </h2>
               </CardHeader>
               <CardContent className="h-64">
@@ -153,7 +153,7 @@ export function PortfolioAnalyticsPage() {
             <Card>
               <CardHeader>
                 <h2 className="text-sm font-semibold text-asterion-text">
-                  Loan Amount Distribution ($)
+                  Loan Amount Distribution (₹)
                 </h2>
               </CardHeader>
               <CardContent className="h-64">

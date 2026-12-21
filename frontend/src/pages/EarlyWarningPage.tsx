@@ -199,7 +199,7 @@ export function EarlyWarningPage() {
                         {a.rule_triggered}
                       </td>
                       <td className="py-3 font-mono text-asterion-text">
-                        ${a.feature_snapshot.person_income ?? "—"} / $
+                        ₹{a.feature_snapshot.person_income ?? "—"} / ₹
                         {a.feature_snapshot.loan_amnt ?? "—"} /{" "}
                         {a.feature_snapshot.loan_int_rate ?? "—"}%
                       </td>
