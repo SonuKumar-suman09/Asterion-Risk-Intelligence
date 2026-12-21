@@ -14,6 +14,7 @@ import { ExplainableAIPage } from "@/pages/ExplainableAIPage";
 import { PortfolioAnalyticsPage } from "@/pages/PortfolioAnalyticsPage";
 import { EarlyWarningPage } from "@/pages/EarlyWarningPage";
 import { ScenarioSimulatorPage } from "@/pages/ScenarioSimulatorPage";
+import { ModelMonitoringPage } from "@/pages/ModelMonitoringPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 const queryClient = new QueryClient();
@@ -35,16 +36,7 @@ export function AppRoutes() {
           <Route path="/portfolio" element={<PortfolioAnalyticsPage />} />
           <Route path="/early-warning" element={<EarlyWarningPage />} />
           <Route path="/simulator" element={<ScenarioSimulatorPage />} />
-          <Route
-            path="/monitoring"
-            element={
-              <ModulePlaceholderPage
-                title="Model Monitoring"
-                description="Track data drift (PSI), score distributions, and verified outcome metrics."
-                phase="Phase 12"
-              />
-            }
-          />
+          <Route path="/monitoring" element={<ModelMonitoringPage />} />
           <Route
             path="/reports"
             element={
