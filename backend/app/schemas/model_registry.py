@@ -37,6 +37,7 @@ class ModelVersionResponse(BaseModel):
     artifact_path: str
     feature_schema: dict[str, Any]
     hyperparameters: dict[str, Any]
+    calibration_report: dict[str, Any] = {}
     is_active: bool
     trained_at: datetime
     metrics: list[ModelMetricResponse] = []

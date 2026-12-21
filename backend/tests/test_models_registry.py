@@ -52,6 +52,10 @@ def test_training_pipeline_and_model_registry_api(
         assert 0.5 <= tm["roc_auc"] <= 1.0
         assert 0.0 <= tm["brier_score"] <= 1.0
         assert set(tm["confusion_matrix"].keys()) == {"tn", "fp", "fn", "tp"}
+        cal = entry["calibration_report"]
+        assert cal["selected_method"] in ("sigmoid", "isotonic")
+        assert set(cal["methods"].keys()) == {"uncalibrated", "sigmoid", "isotonic"}
+        assert len(cal["methods"]["sigmoid"]["curve"]) > 0
 
     # Point registry service to tmp manifest for isolated API test
     import app.services.model_registry as reg_svc

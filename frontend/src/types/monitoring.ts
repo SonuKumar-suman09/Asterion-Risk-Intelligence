@@ -11,12 +11,24 @@ export interface ModelMetric {
   brier_score: number | null;
 }
 
+export interface CalibrationMethodStats {
+  brier_score: number;
+  log_loss: number;
+  curve: Array<{ mean_predicted: number; fraction_positive: number }>;
+}
+
+export interface CalibrationReport {
+  selected_method?: string;
+  methods?: Record<string, CalibrationMethodStats>;
+}
+
 export interface ModelVersion {
   id: string;
   model_name: string;
   version: string;
   is_active: boolean;
   trained_at: string;
+  calibration_report?: CalibrationReport;
   metrics: ModelMetric[];
 }
 
