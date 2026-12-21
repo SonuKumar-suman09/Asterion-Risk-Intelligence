@@ -255,6 +255,23 @@ export function CreditAssessmentPage() {
                 <p className="text-4xl font-bold text-asterion-text">
                   {(latestPrediction.default_probability * 100).toFixed(2)}%
                 </p>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-asterion-bg">
+                  <div
+                    className={`h-full transition-all ${
+                      latestPrediction.risk_category === "low"
+                        ? "bg-emerald-500"
+                        : latestPrediction.risk_category === "medium"
+                        ? "bg-amber-500"
+                        : "bg-rose-500"
+                    }`}
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.max(2, latestPrediction.default_probability * 100)
+                      )}%`,
+                    }}
+                  />
+                </div>
                 <div className="space-y-1 border-t border-asterion-border pt-3 text-xs text-asterion-muted">
                   <p>
                     Model:{" "}

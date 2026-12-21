@@ -11,6 +11,7 @@ ENGINEERED_NUMERIC_FEATURES: list[str] = [
     "income_per_emp_year",
     "credit_history_to_age_ratio",
     "high_interest_flag",
+    "debt_service_stress",
 ]
 
 
@@ -35,9 +36,11 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
         age = pd.to_numeric(df["person_age"], errors="coerce").replace(0, np.nan)
         cred_hist = pd.to_numeric(df["cb_person_cred_hist_length"], errors="coerce")
         int_rate = pd.to_numeric(df["loan_int_rate"], errors="coerce")
+        loan_pct_inc = pd.to_numeric(df["loan_percent_income"], errors="coerce")
 
         df["loan_to_income_ratio"] = (loan_amnt / income).fillna(0.0)
         df["income_per_emp_year"] = (income / (emp_len + 1.0)).fillna(0.0)
         df["credit_history_to_age_ratio"] = (cred_hist / age).fillna(0.0)
         df["high_interest_flag"] = (int_rate >= 15.0).astype(float)
+        df["debt_service_stress"] = (loan_pct_inc * int_rate).fillna(0.0)
         return df
