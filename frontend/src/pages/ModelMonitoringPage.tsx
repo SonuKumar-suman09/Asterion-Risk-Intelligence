@@ -3,6 +3,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -44,6 +47,19 @@ export function ModelMonitoringPage() {
 
   const ov = overviewQuery.data;
   const drift = driftQuery.data;
+
+  const activeModel =
+    ov?.registered_models.find((m) => m.is_active) ?? ov?.registered_models[0];
+  const calReport = activeModel?.calibration_report;
+  const calMethods = calReport?.methods;
+  const calibrationChartData =
+    calMethods?.uncalibrated?.curve.map((pt, idx) => ({
+      bin: pt.mean_predicted,
+      perfect: pt.mean_predicted,
+      uncalibrated: pt.fraction_positive,
+      sigmoid: calMethods.sigmoid?.curve[idx]?.fraction_positive ?? null,
+      isotonic: calMethods.isotonic?.curve[idx]?.fraction_positive ?? null,
+    })) ?? [];
 
   return (
     <div className="space-y-6">
@@ -225,6 +241,119 @@ export function ModelMonitoringPage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Probability Calibration & Reliability Curve */}
+          {calMethods && (
+            <Card>
+              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-asterion-text">
+                    Probability Calibration &amp; Reliability Curve
+                  </h2>
+                  <p className="text-xs text-asterion-muted">
+                    Model: {activeModel?.model_name} ({activeModel?.version}) ·
+                    Selected calibrator:{" "}
+                    <span className="font-mono text-asterion-accent">
+                      {calReport?.selected_method ?? "sigmoid"}
+                    </span>
+                  </p>
+                </div>
+                <Badge tone="teal">Validation-Selected</Badge>
+              </CardHeader>
+              <CardContent className="grid gap-6 lg:grid-cols-2">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-asterion-border text-asterion-muted">
+                        <th className="pb-2 font-medium">Method</th>
+                        <th className="pb-2 font-medium">Brier Score (lower better)</th>
+                        <th className="pb-2 font-medium">Log Loss</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-asterion-border">
+                      {(["uncalibrated", "sigmoid", "isotonic"] as const).map(
+                        (method) => {
+                          const stats = calMethods[method];
+                          if (!stats) return null;
+                          return (
+                            <tr key={method}>
+                              <td className="py-2.5 font-mono text-asterion-text">
+                                {method}
+                                {calReport?.selected_method === method && (
+                                  <Badge tone="teal" className="ml-2">
+                                    ACTIVE
+                                  </Badge>
+                                )}
+                              </td>
+                              <td className="py-2.5 font-mono text-asterion-text">
+                                {stats.brier_score.toFixed(4)}
+                              </td>
+                              <td className="py-2.5 font-mono text-asterion-muted">
+                                {stats.log_loss.toFixed(4)}
+                              </td>
+                            </tr>
+                          );
+                        }
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={calibrationChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                      <XAxis
+                        dataKey="bin"
+                        type="number"
+                        domain={[0, 1]}
+                        stroke="#94A3B8"
+                        fontSize={11}
+                      />
+                      <YAxis domain={[0, 1]} stroke="#94A3B8" fontSize={11} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#111827",
+                          borderColor: "#1E293B",
+                          color: "#F8FAFC",
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Line
+                        type="monotone"
+                        dataKey="perfect"
+                        stroke="#64748B"
+                        strokeDasharray="4 4"
+                        dot={false}
+                        name="Perfect (y=x)"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="uncalibrated"
+                        stroke="#F59E0B"
+                        strokeWidth={2}
+                        name="Uncalibrated"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="sigmoid"
+                        stroke="#14B8A6"
+                        strokeWidth={2}
+                        name="Platt (Sigmoid)"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="isotonic"
+                        stroke="#38BDF8"
+                        strokeWidth={2}
+                        name="Isotonic"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* PSI Feature Drift */}
           <Card>

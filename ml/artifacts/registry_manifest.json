@@ -30,18 +30,137 @@
       "cv_roc_auc": 0.8136,
       "test_metrics": {
         "accuracy": 0.84,
-        "precision_score": 0.6857,
-        "recall_score": 0.3399,
-        "f1_score": 0.4545,
-        "roc_auc": 0.8141,
-        "pr_auc": 0.5698,
-        "log_loss": 0.3819,
-        "brier_score": 0.1181,
+        "precision_score": 0.6667,
+        "recall_score": 0.3683,
+        "f1_score": 0.4745,
+        "roc_auc": 0.8116,
+        "pr_auc": 0.5443,
+        "log_loss": 0.3935,
+        "brier_score": 0.1196,
         "confusion_matrix": {
-          "tn": 1392,
-          "fp": 55,
-          "fn": 233,
-          "tp": 120
+          "tn": 1382,
+          "fp": 65,
+          "fn": 223,
+          "tp": 130
+        }
+      },
+      "calibration_report": {
+        "selected_method": "isotonic",
+        "methods": {
+          "uncalibrated": {
+            "brier_score": 0.1725,
+            "log_loss": 0.5262,
+            "curve": [
+              {
+                "mean_predicted": 0.091,
+                "fraction_positive": 0.022
+              },
+              {
+                "mean_predicted": 0.1893,
+                "fraction_positive": 0.0572
+              },
+              {
+                "mean_predicted": 0.3078,
+                "fraction_positive": 0.094
+              },
+              {
+                "mean_predicted": 0.4326,
+                "fraction_positive": 0.1795
+              },
+              {
+                "mean_predicted": 0.5596,
+                "fraction_positive": 0.1768
+              },
+              {
+                "mean_predicted": 0.6841,
+                "fraction_positive": 0.4118
+              },
+              {
+                "mean_predicted": 0.8078,
+                "fraction_positive": 0.469
+              },
+              {
+                "mean_predicted": 0.9287,
+                "fraction_positive": 0.735
+              }
+            ]
+          },
+          "sigmoid": {
+            "brier_score": 0.1181,
+            "log_loss": 0.3819,
+            "curve": [
+              {
+                "mean_predicted": 0.0648,
+                "fraction_positive": 0.0633
+              },
+              {
+                "mean_predicted": 0.1768,
+                "fraction_positive": 0.1743
+              },
+              {
+                "mean_predicted": 0.3052,
+                "fraction_positive": 0.3333
+              },
+              {
+                "mean_predicted": 0.4332,
+                "fraction_positive": 0.4274
+              },
+              {
+                "mean_predicted": 0.5572,
+                "fraction_positive": 0.6061
+              },
+              {
+                "mean_predicted": 0.6861,
+                "fraction_positive": 0.65
+              },
+              {
+                "mean_predicted": 0.8053,
+                "fraction_positive": 0.8333
+              },
+              {
+                "mean_predicted": 0.9333,
+                "fraction_positive": 0.8462
+              }
+            ]
+          },
+          "isotonic": {
+            "brier_score": 0.1196,
+            "log_loss": 0.3935,
+            "curve": [
+              {
+                "mean_predicted": 0.0681,
+                "fraction_positive": 0.0651
+              },
+              {
+                "mean_predicted": 0.156,
+                "fraction_positive": 0.1801
+              },
+              {
+                "mean_predicted": 0.2841,
+                "fraction_positive": 0.2905
+              },
+              {
+                "mean_predicted": 0.4143,
+                "fraction_positive": 0.4274
+              },
+              {
+                "mean_predicted": 0.5208,
+                "fraction_positive": 0.5802
+              },
+              {
+                "mean_predicted": 0.7345,
+                "fraction_positive": 0.6792
+              },
+              {
+                "mean_predicted": 0.8621,
+                "fraction_positive": 0.625
+              },
+              {
+                "mean_predicted": 0.9352,
+                "fraction_positive": 0.8222
+              }
+            ]
+          }
         }
       },
       "feature_schema": {
@@ -94,7 +213,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T18:49:23.844025+00:00",
+      "trained_at": "2026-12-21T19:00:01.091009+00:00",
       "is_active": true
     },
     {
@@ -108,19 +227,138 @@
       },
       "cv_roc_auc": 0.8035,
       "test_metrics": {
-        "accuracy": 0.8339,
-        "precision_score": 0.6588,
-        "recall_score": 0.3173,
-        "f1_score": 0.4283,
-        "roc_auc": 0.7984,
-        "pr_auc": 0.5389,
-        "log_loss": 0.3955,
+        "accuracy": 0.8328,
+        "precision_score": 0.625,
+        "recall_score": 0.3683,
+        "f1_score": 0.4635,
+        "roc_auc": 0.7997,
+        "pr_auc": 0.5183,
+        "log_loss": 0.4018,
         "brier_score": 0.1233,
         "confusion_matrix": {
-          "tn": 1389,
-          "fp": 58,
-          "fn": 241,
-          "tp": 112
+          "tn": 1369,
+          "fp": 78,
+          "fn": 223,
+          "tp": 130
+        }
+      },
+      "calibration_report": {
+        "selected_method": "isotonic",
+        "methods": {
+          "uncalibrated": {
+            "brier_score": 0.1539,
+            "log_loss": 0.4774,
+            "curve": [
+              {
+                "mean_predicted": 0.0863,
+                "fraction_positive": 0.0303
+              },
+              {
+                "mean_predicted": 0.1882,
+                "fraction_positive": 0.0754
+              },
+              {
+                "mean_predicted": 0.3077,
+                "fraction_positive": 0.1087
+              },
+              {
+                "mean_predicted": 0.4319,
+                "fraction_positive": 0.2246
+              },
+              {
+                "mean_predicted": 0.5626,
+                "fraction_positive": 0.2989
+              },
+              {
+                "mean_predicted": 0.6953,
+                "fraction_positive": 0.4688
+              },
+              {
+                "mean_predicted": 0.8082,
+                "fraction_positive": 0.6239
+              },
+              {
+                "mean_predicted": 0.9112,
+                "fraction_positive": 0.8667
+              }
+            ]
+          },
+          "sigmoid": {
+            "brier_score": 0.1233,
+            "log_loss": 0.3955,
+            "curve": [
+              {
+                "mean_predicted": 0.065,
+                "fraction_positive": 0.0647
+              },
+              {
+                "mean_predicted": 0.1795,
+                "fraction_positive": 0.1952
+              },
+              {
+                "mean_predicted": 0.3081,
+                "fraction_positive": 0.3094
+              },
+              {
+                "mean_predicted": 0.4438,
+                "fraction_positive": 0.4257
+              },
+              {
+                "mean_predicted": 0.5553,
+                "fraction_positive": 0.6279
+              },
+              {
+                "mean_predicted": 0.6878,
+                "fraction_positive": 0.5926
+              },
+              {
+                "mean_predicted": 0.8112,
+                "fraction_positive": 0.8462
+              },
+              {
+                "mean_predicted": 0.8871,
+                "fraction_positive": 1.0
+              }
+            ]
+          },
+          "isotonic": {
+            "brier_score": 0.1233,
+            "log_loss": 0.4018,
+            "curve": [
+              {
+                "mean_predicted": 0.0658,
+                "fraction_positive": 0.0716
+              },
+              {
+                "mean_predicted": 0.2077,
+                "fraction_positive": 0.2217
+              },
+              {
+                "mean_predicted": 0.2965,
+                "fraction_positive": 0.2727
+              },
+              {
+                "mean_predicted": 0.4079,
+                "fraction_positive": 0.41
+              },
+              {
+                "mean_predicted": 0.5874,
+                "fraction_positive": 0.5865
+              },
+              {
+                "mean_predicted": 0.6931,
+                "fraction_positive": 0.5455
+              },
+              {
+                "mean_predicted": 0.8082,
+                "fraction_positive": 0.7347
+              },
+              {
+                "mean_predicted": 0.979,
+                "fraction_positive": 1.0
+              }
+            ]
+          }
         }
       },
       "feature_schema": {
@@ -173,7 +411,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T18:49:23.844025+00:00",
+      "trained_at": "2026-12-21T19:00:01.091009+00:00",
       "is_active": false
     },
     {
@@ -182,24 +420,139 @@
       "artifact_path": "ml\\artifacts\\xgboost_v1.0.0.joblib",
       "hyperparameters": {
         "learning_rate": 0.03,
-        "max_depth": 4,
+        "max_depth": 3,
         "n_estimators": 200
       },
-      "cv_roc_auc": 0.8027,
+      "cv_roc_auc": 0.806,
       "test_metrics": {
-        "accuracy": 0.8317,
-        "precision_score": 0.6453,
-        "recall_score": 0.3144,
-        "f1_score": 0.4229,
-        "roc_auc": 0.8021,
-        "pr_auc": 0.5393,
-        "log_loss": 0.393,
-        "brier_score": 0.1225,
+        "accuracy": 0.83,
+        "precision_score": 0.5944,
+        "recall_score": 0.4193,
+        "f1_score": 0.4917,
+        "roc_auc": 0.8039,
+        "pr_auc": 0.526,
+        "log_loss": 0.4018,
+        "brier_score": 0.1231,
         "confusion_matrix": {
-          "tn": 1386,
-          "fp": 61,
-          "fn": 242,
-          "tp": 111
+          "tn": 1346,
+          "fp": 101,
+          "fn": 205,
+          "tp": 148
+        }
+      },
+      "calibration_report": {
+        "selected_method": "isotonic",
+        "methods": {
+          "uncalibrated": {
+            "brier_score": 0.1753,
+            "log_loss": 0.5297,
+            "curve": [
+              {
+                "mean_predicted": 0.0926,
+                "fraction_positive": 0.0301
+              },
+              {
+                "mean_predicted": 0.1909,
+                "fraction_positive": 0.0506
+              },
+              {
+                "mean_predicted": 0.3086,
+                "fraction_positive": 0.0959
+              },
+              {
+                "mean_predicted": 0.4317,
+                "fraction_positive": 0.1868
+              },
+              {
+                "mean_predicted": 0.5639,
+                "fraction_positive": 0.2474
+              },
+              {
+                "mean_predicted": 0.6908,
+                "fraction_positive": 0.34
+              },
+              {
+                "mean_predicted": 0.8056,
+                "fraction_positive": 0.5409
+              },
+              {
+                "mean_predicted": 0.9113,
+                "fraction_positive": 0.7143
+              }
+            ]
+          },
+          "sigmoid": {
+            "brier_score": 0.1224,
+            "log_loss": 0.3932,
+            "curve": [
+              {
+                "mean_predicted": 0.0641,
+                "fraction_positive": 0.0646
+              },
+              {
+                "mean_predicted": 0.1755,
+                "fraction_positive": 0.1896
+              },
+              {
+                "mean_predicted": 0.3044,
+                "fraction_positive": 0.3018
+              },
+              {
+                "mean_predicted": 0.439,
+                "fraction_positive": 0.4122
+              },
+              {
+                "mean_predicted": 0.5576,
+                "fraction_positive": 0.65
+              },
+              {
+                "mean_predicted": 0.6841,
+                "fraction_positive": 0.5965
+              },
+              {
+                "mean_predicted": 0.8026,
+                "fraction_positive": 0.8182
+              },
+              {
+                "mean_predicted": 0.899,
+                "fraction_positive": 1.0
+              }
+            ]
+          },
+          "isotonic": {
+            "brier_score": 0.1231,
+            "log_loss": 0.4018,
+            "curve": [
+              {
+                "mean_predicted": 0.0632,
+                "fraction_positive": 0.0649
+              },
+              {
+                "mean_predicted": 0.1865,
+                "fraction_positive": 0.212
+              },
+              {
+                "mean_predicted": 0.2827,
+                "fraction_positive": 0.303
+              },
+              {
+                "mean_predicted": 0.4469,
+                "fraction_positive": 0.4
+              },
+              {
+                "mean_predicted": 0.5603,
+                "fraction_positive": 0.5455
+              },
+              {
+                "mean_predicted": 0.8058,
+                "fraction_positive": 0.64
+              },
+              {
+                "mean_predicted": 0.9202,
+                "fraction_positive": 0.8108
+              }
+            ]
+          }
         }
       },
       "feature_schema": {
@@ -252,7 +605,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T18:49:23.844025+00:00",
+      "trained_at": "2026-12-21T19:00:01.091009+00:00",
       "is_active": false
     }
   ]

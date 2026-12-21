@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+from sklearn.calibration import calibration_curve
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
@@ -52,6 +53,52 @@ def compute_classification_metrics(
             "tp": int(tp),
         },
     }
+
+
+def _curve_points(
+    y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 8
+) -> list[dict[str, float]]:
+    prob_clipped = np.clip(np.asarray(y_prob, dtype=float), 1e-7, 1.0 - 1e-7)
+    frac_pos, mean_pred = calibration_curve(
+        y_true, prob_clipped, n_bins=n_bins, strategy="uniform"
+    )
+    return [
+        {
+            "mean_predicted": round(float(mp), 4),
+            "fraction_positive": round(float(fp), 4),
+        }
+        for mp, fp in zip(mean_pred, frac_pos)
+    ]
+
+
+def compute_calibration_report(
+    *,
+    y_true: np.ndarray,
+    uncalibrated_probs: np.ndarray,
+    sigmoid_probs: np.ndarray,
+    isotonic_probs: np.ndarray,
+    selected_method: str,
+    n_bins: int = 8,
+) -> dict[str, Any]:
+    """Compare uncalibrated, Platt scaling (sigmoid), and isotonic calibration."""
+    y_arr = np.asarray(y_true, dtype=int)
+    variants = {
+        "uncalibrated": np.clip(np.asarray(uncalibrated_probs, dtype=float), 1e-7, 1.0 - 1e-7),
+        "sigmoid": np.clip(np.asarray(sigmoid_probs, dtype=float), 1e-7, 1.0 - 1e-7),
+        "isotonic": np.clip(np.asarray(isotonic_probs, dtype=float), 1e-7, 1.0 - 1e-7),
+    }
+
+    summary: dict[str, Any] = {
+        "selected_method": selected_method,
+        "methods": {},
+    }
+    for name, probs in variants.items():
+        summary["methods"][name] = {
+            "brier_score": round(float(brier_score_loss(y_arr, probs)), 4),
+            "log_loss": round(float(log_loss(y_arr, probs)), 4),
+            "curve": _curve_points(y_arr, probs, n_bins=n_bins),
+        }
+    return summary
 
 
 def select_champion_model(

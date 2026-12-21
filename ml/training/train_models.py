@@ -23,6 +23,7 @@ except ImportError:  # pragma: no cover
     FrozenEstimator = None  # type: ignore[assignment]
 
 from ml.evaluation.metrics import (
+    compute_calibration_report,
     compute_classification_metrics,
     select_champion_model,
 )
@@ -42,17 +43,18 @@ def _calibrate_on_validation(
     fitted_pipeline: Pipeline,
     X_val: pd.DataFrame,
     y_val: pd.Series,
+    method: str = "sigmoid",
 ) -> CalibratedClassifierCV:
     """Calibrate predicted probabilities on the held-out validation fold."""
     if FrozenEstimator is not None:
         calibrator = CalibratedClassifierCV(
             estimator=FrozenEstimator(fitted_pipeline),
-            method="sigmoid",
+            method=method,
         )
     else:  # pragma: no cover
         calibrator = CalibratedClassifierCV(
             estimator=fitted_pipeline,
-            method="sigmoid",
+            method=method,
             cv="prefit",
         )
     calibrator.fit(X_val, y_val)
@@ -190,10 +192,42 @@ def run_training_pipeline(
         search.fit(X_train, y_train)
 
         best_pipeline: Pipeline = search.best_estimator_
-        calibrated_model = _calibrate_on_validation(best_pipeline, X_val, y_val)
+        sigmoid_cal = _calibrate_on_validation(
+            best_pipeline, X_val, y_val, method="sigmoid"
+        )
+        isotonic_cal = _calibrate_on_validation(
+            best_pipeline, X_val, y_val, method="isotonic"
+        )
 
+        # Select calibration method strictly on validation Brier score (zero test leakage)
+        from sklearn.metrics import brier_score_loss
+
+        val_brier_sig = brier_score_loss(
+            y_val, sigmoid_cal.predict_proba(X_val)[:, 1]
+        )
+        val_brier_iso = brier_score_loss(
+            y_val, isotonic_cal.predict_proba(X_val)[:, 1]
+        )
+        if val_brier_iso < val_brier_sig:
+            selected_method = "isotonic"
+            calibrated_model = isotonic_cal
+        else:
+            selected_method = "sigmoid"
+            calibrated_model = sigmoid_cal
+
+        uncal_test_probs = best_pipeline.predict_proba(X_test)[:, 1]
+        sig_test_probs = sigmoid_cal.predict_proba(X_test)[:, 1]
+        iso_test_probs = isotonic_cal.predict_proba(X_test)[:, 1]
         test_probs = calibrated_model.predict_proba(X_test)[:, 1]
+
         test_metrics = compute_classification_metrics(y_test.to_numpy(), test_probs)
+        calibration_report = compute_calibration_report(
+            y_true=y_test.to_numpy(),
+            uncalibrated_probs=uncal_test_probs,
+            sigmoid_probs=sig_test_probs,
+            isotonic_probs=iso_test_probs,
+            selected_method=selected_method,
+        )
 
         feature_names = get_feature_names(
             best_pipeline.named_steps["preprocessor"]
@@ -221,6 +255,7 @@ def run_training_pipeline(
                 },
                 "cv_roc_auc": round(float(search.best_score_), 4),
                 "test_metrics": test_metrics,
+                "calibration_report": calibration_report,
                 "feature_schema": {
                     "raw_numeric": NUMERIC_FEATURES,
                     "raw_categorical": CATEGORICAL_FEATURES,

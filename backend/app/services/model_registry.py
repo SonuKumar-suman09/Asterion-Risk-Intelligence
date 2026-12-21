@@ -60,6 +60,7 @@ def sync_manifest_to_db(
                 artifact_path=entry["artifact_path"],
                 feature_schema=entry["feature_schema"],
                 hyperparameters=entry["hyperparameters"],
+                calibration_report=entry.get("calibration_report", {}),
                 is_active=bool(entry.get("is_active", False)),
                 trained_at=trained_at,
             )
@@ -87,6 +88,7 @@ def sync_manifest_to_db(
             existing.artifact_path = entry["artifact_path"]
             existing.feature_schema = entry["feature_schema"]
             existing.hyperparameters = entry["hyperparameters"]
+            existing.calibration_report = entry.get("calibration_report", {})
             existing.is_active = bool(entry.get("is_active", existing.is_active))
             synced.append(existing)
 
