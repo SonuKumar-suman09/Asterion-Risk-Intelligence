@@ -151,8 +151,10 @@ def predict_dataset_batch(
 
     has_actual = "loan_status" in df.columns
     breakdown = {"low": 0, "medium": 0, "high": 0}
-    records_dict = features_df.where(pd.notnull(features_df), None).to_dict(
-        orient="records"
+    records_dict = (
+        features_df.astype(object)
+        .where(pd.notnull(features_df), None)
+        .to_dict(orient="records")
     )
 
     for idx, raw_row in enumerate(records_dict):

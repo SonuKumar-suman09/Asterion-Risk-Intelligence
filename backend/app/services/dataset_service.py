@@ -342,7 +342,11 @@ def read_dataset_preview(
     total = int(len(df))
     sliced = df.iloc[offset : offset + limit]
     # Replace NaN/NaT with None so JSON serialization is strictly valid
-    records = sliced.where(pd.notnull(sliced), None).to_dict(orient="records")
+    records = (
+        sliced.astype(object)
+        .where(pd.notnull(sliced), None)
+        .to_dict(orient="records")
+    )
     return records, total
 
 
