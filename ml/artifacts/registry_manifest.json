@@ -25,6 +25,7 @@
       "model_name": "logistic_regression",
       "version": "v1.0.0",
       "artifact_path": "ml\\artifacts\\logistic_regression_v1.0.0.joblib",
+      "artifact_sha256": "f4296e58a00b075fe13e51d57bbc698326dd1e4f9c2ecdd4b2cb152f50f0ed43",
       "hyperparameters": {
         "C": 5.0
       },
@@ -95,7 +96,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T19:13:18.633930+00:00",
+      "trained_at": "2026-12-21T19:23:52.440520+00:00",
       "is_active": true,
       "test_metrics": {
         "accuracy": 0.84,
@@ -237,6 +238,7 @@
       "model_name": "random_forest",
       "version": "v1.0.0",
       "artifact_path": "ml\\artifacts\\random_forest_v1.0.0.joblib",
+      "artifact_sha256": "a47e8ea53b098a5ca26b2b322ecf9d618da8410c6fbf9708571f2b97595701a5",
       "hyperparameters": {
         "max_depth": 10,
         "min_samples_leaf": 5,
@@ -309,7 +311,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T19:13:18.633930+00:00",
+      "trained_at": "2026-12-21T19:23:52.440520+00:00",
       "is_active": false,
       "test_metrics": {
         "accuracy": 0.8328,
@@ -451,6 +453,7 @@
       "model_name": "xgboost",
       "version": "v1.0.0",
       "artifact_path": "ml\\artifacts\\xgboost_v1.0.0.joblib",
+      "artifact_sha256": "5412d492803cda4cdcc8e5c40506c8cbb9499364dcdf6180cbd03aadf32269ad",
       "hyperparameters": {
         "learning_rate": 0.03,
         "max_depth": 3,
@@ -523,7 +526,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T19:13:18.633930+00:00",
+      "trained_at": "2026-12-21T19:23:52.440520+00:00",
       "is_active": false,
       "test_metrics": {
         "accuracy": 0.83,

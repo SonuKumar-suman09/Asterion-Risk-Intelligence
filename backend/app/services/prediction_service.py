@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ def categorize_risk(probability: float) -> str:
 
 
 def load_model_bundle(model_version: ModelVersion) -> dict[str, Any]:
-    """Load serialized joblib bundle for a registered ModelVersion."""
+    """Load serialized joblib bundle with strict existence, SHA-256, and version checks."""
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
     artifact_path = Path(model_version.artifact_path)
@@ -49,15 +50,39 @@ def load_model_bundle(model_version: ModelVersion) -> dict[str, Any]:
         artifact_path = REPO_ROOT / artifact_path
 
     if not artifact_path.exists():
-        fallback = REPO_ROOT / "ml" / "artifacts" / "active_model.joblib"
-        if not fallback.exists():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                f"Model artifact not found for {model_version.model_name} "
+                f"({model_version.version}). Refusing silent fallback."
+            ),
+        )
+
+    expected_sha = (model_version.feature_schema or {}).get("artifact_sha256")
+    if expected_sha:
+        actual_sha = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Trained model artifact file is missing. Run ML training.",
+                detail=(
+                    f"Model artifact checksum mismatch for {model_version.model_name} "
+                    f"({model_version.version})."
+                ),
             )
-        artifact_path = fallback
 
-    return joblib.load(artifact_path)  # type: ignore[no-any-return]
+    bundle: dict[str, Any] = joblib.load(artifact_path)
+    if (
+        bundle.get("model_name") != model_version.model_name
+        or bundle.get("version") != model_version.version
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                f"Model bundle metadata mismatch: expected "
+                f"{model_version.model_name} ({model_version.version})."
+            ),
+        )
+    return bundle
 
 
 def _get_active_model_or_503(db: Session) -> ModelVersion:
