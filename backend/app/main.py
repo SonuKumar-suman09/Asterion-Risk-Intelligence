@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.datasets import router as datasets_router
+from app.api.models import router as models_router
 from app.core.config import get_settings
 
 
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(datasets_router, prefix=settings.api_v1_prefix)
+    app.include_router(models_router, prefix=settings.api_v1_prefix)
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
