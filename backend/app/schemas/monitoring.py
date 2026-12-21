@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.model_registry import ModelVersionResponse
 
@@ -65,3 +65,36 @@ class DriftResponse(BaseModel):
     overall_psi: float | None
     overall_status: str
     features: list[FeatureDriftItem]
+
+
+class CostOptimizationRequest(BaseModel):
+    """Configurable hypothetical cost assumptions in INR (₹)."""
+
+    cost_fp_inr: float = Field(default=5000.0, gt=0)
+    cost_fn_inr: float = Field(default=50000.0, gt=0)
+
+
+class ThresholdEvaluationPoint(BaseModel):
+    threshold: float
+    precision: float
+    recall: float
+    f1_score: float
+    false_positives: int
+    false_negatives: int
+    expected_total_cost_inr: float
+    expected_cost_per_app_inr: float
+
+
+class CostOptimizationResponse(BaseModel):
+    available: bool
+    message: str
+    verified_sample_count: int
+    cost_fp_inr: float
+    cost_fn_inr: float
+    optimal_threshold: float | None
+    min_expected_total_cost_inr: float | None
+    thresholds: list[ThresholdEvaluationPoint]
+    disclaimer: str = (
+        "Expected costs are hypothetical decision-analysis estimates based on "
+        "configured FP/FN assumptions (₹), not actual financial losses."
+    )

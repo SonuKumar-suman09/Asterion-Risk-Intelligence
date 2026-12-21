@@ -87,3 +87,26 @@ export interface DriftResponse {
   overall_status: string;
   features: FeatureDriftItem[];
 }
+
+export interface ThresholdEvaluationPoint {
+  threshold: number;
+  precision: number;
+  recall: number;
+  f1_score: number;
+  false_positives: number;
+  false_negatives: number;
+  expected_total_cost_inr: number;
+  expected_cost_per_app_inr: number;
+}
+
+export interface CostOptimizationResponse {
+  available: boolean;
+  message: string;
+  verified_sample_count: number;
+  cost_fp_inr: number;
+  cost_fn_inr: number;
+  optimal_threshold: number | null;
+  min_expected_total_cost_inr: number | null;
+  thresholds: ThresholdEvaluationPoint[];
+  disclaimer: string;
+}

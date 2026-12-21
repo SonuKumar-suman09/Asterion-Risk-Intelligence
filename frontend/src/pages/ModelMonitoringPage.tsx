@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bar,
@@ -27,6 +28,8 @@ const DRIFT_TONE: Record<string, "low" | "medium" | "high"> = {
 export function ModelMonitoringPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [costFpInr, setCostFpInr] = useState(5000);
+  const [costFnInr, setCostFnInr] = useState(50000);
 
   const overviewQuery = useQuery({
     queryKey: ["monitoring-overview"],
@@ -36,6 +39,15 @@ export function ModelMonitoringPage() {
   const driftQuery = useQuery({
     queryKey: ["monitoring-drift"],
     queryFn: () => monitoringService.getDrift(),
+  });
+
+  const costQuery = useQuery({
+    queryKey: ["cost-optimization", costFpInr, costFnInr],
+    queryFn: () =>
+      monitoringService.optimizeCost({
+        cost_fp_inr: costFpInr,
+        cost_fn_inr: costFnInr,
+      }),
   });
 
   const activateMutation = useMutation({
@@ -354,6 +366,129 @@ export function ModelMonitoringPage() {
               </CardContent>
             </Card>
           )}
+
+          {/* Business Cost Optimization & Precision-Recall Trade-off */}
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Business Cost Optimization &amp; Threshold Analysis
+                </h2>
+                <p className="text-xs text-asterion-muted">
+                  Optimize decision threshold using hypothetical False-Positive and False-Negative cost assumptions (₹).
+                </p>
+              </div>
+              {costQuery.data?.available && costQuery.data.optimal_threshold !== null && (
+                <Badge tone="teal">
+                  Optimal Threshold: {costQuery.data.optimal_threshold} (₹
+                  {costQuery.data.min_expected_total_cost_inr?.toLocaleString("en-IN")})
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-end gap-4">
+                <div>
+                  <label className="block text-xs text-asterion-muted">
+                    False Positive Cost (₹) — Rejected Good Loan
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={costFpInr}
+                    onChange={(e) => setCostFpInr(Math.max(1, Number(e.target.value)))}
+                    className="mt-1 w-48 rounded-lg border border-asterion-border bg-asterion-surface px-3 py-1.5 text-xs text-asterion-text"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-asterion-muted">
+                    False Negative Cost (₹) — Missed Default
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={costFnInr}
+                    onChange={(e) => setCostFnInr(Math.max(1, Number(e.target.value)))}
+                    className="mt-1 w-48 rounded-lg border border-asterion-border bg-asterion-surface px-3 py-1.5 text-xs text-asterion-text"
+                  />
+                </div>
+              </div>
+
+              {!costQuery.data?.available ? (
+                <div className="rounded-lg border border-asterion-border bg-asterion-bg p-4 text-xs text-asterion-muted">
+                  {costQuery.data?.message ?? "Loading threshold cost analysis..."}
+                </div>
+              ) : (
+                <>
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="h-64">
+                      <p className="mb-2 text-xs font-medium text-asterion-muted">
+                        Expected Classification Cost (₹) by Threshold
+                      </p>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={costQuery.data.thresholds}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                          <XAxis dataKey="threshold" stroke="#94A3B8" fontSize={11} />
+                          <YAxis stroke="#94A3B8" fontSize={11} />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#111827",
+                              borderColor: "#1E293B",
+                              color: "#F8FAFC",
+                            }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="expected_total_cost_inr"
+                            stroke="#F43F5E"
+                            strokeWidth={2}
+                            name="Expected Cost (₹)"
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+
+                    <div className="h-64">
+                      <p className="mb-2 text-xs font-medium text-asterion-muted">
+                        Precision–Recall Trade-off by Threshold
+                      </p>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={costQuery.data.thresholds}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                          <XAxis dataKey="threshold" stroke="#94A3B8" fontSize={11} />
+                          <YAxis domain={[0, 1]} stroke="#94A3B8" fontSize={11} />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#111827",
+                              borderColor: "#1E293B",
+                              color: "#F8FAFC",
+                            }}
+                          />
+                          <Legend wrapperStyle={{ fontSize: "11px" }} />
+                          <Line
+                            type="monotone"
+                            dataKey="precision"
+                            stroke="#14B8A6"
+                            strokeWidth={2}
+                            name="Precision"
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="recall"
+                            stroke="#38BDF8"
+                            strokeWidth={2}
+                            name="Recall"
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <p className="rounded-lg border border-asterion-border bg-asterion-bg p-3 text-[11px] text-asterion-muted">
+                    {costQuery.data.disclaimer}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
 
           {/* PSI Feature Drift */}
           <Card>

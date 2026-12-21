@@ -14,6 +14,7 @@ from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
     brier_score_loss,
+    confusion_matrix,
     f1_score,
     precision_score,
     recall_score,
@@ -256,4 +257,72 @@ def compute_feature_drift(
         "overall_psi": overall_psi,
         "overall_status": overall_status,
         "features": features_out,
+    }
+
+
+def compute_cost_optimization(
+    db: Session,
+    *,
+    user: User,
+    cost_fp_inr: float,
+    cost_fn_inr: float,
+) -> dict[str, Any]:
+    """Sweep decision thresholds on verified predictions to minimize expected INR cost."""
+    preds = _get_user_predictions(db, user)
+    verified = [p for p in preds if p.actual_default is not None]
+
+    if len(verified) < 5:
+        return {
+            "available": False,
+            "message": (
+                f"Only {len(verified)} verified outcome(s) available; minimum 5 "
+                "verified predictions are required for threshold cost analysis."
+            ),
+            "verified_sample_count": len(verified),
+            "cost_fp_inr": cost_fp_inr,
+            "cost_fn_inr": cost_fn_inr,
+            "optimal_threshold": None,
+            "min_expected_total_cost_inr": None,
+            "thresholds": [],
+        }
+
+    y_true = np.asarray([int(bool(p.actual_default)) for p in verified])
+    y_prob = np.asarray([p.default_probability for p in verified])
+    n = len(y_true)
+
+    points: list[dict[str, Any]] = []
+    for step in range(10, 95, 5):
+        thresh = round(step / 100.0, 2)
+        y_pred = (y_prob >= thresh).astype(int)
+        _tn, fp, fn, _tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+        total_cost = round(float(fp * cost_fp_inr + fn * cost_fn_inr), 2)
+        points.append(
+            {
+                "threshold": thresh,
+                "precision": round(
+                    float(precision_score(y_true, y_pred, zero_division=0)), 4
+                ),
+                "recall": round(
+                    float(recall_score(y_true, y_pred, zero_division=0)), 4
+                ),
+                "f1_score": round(
+                    float(f1_score(y_true, y_pred, zero_division=0)), 4
+                ),
+                "false_positives": int(fp),
+                "false_negatives": int(fn),
+                "expected_total_cost_inr": total_cost,
+                "expected_cost_per_app_inr": round(total_cost / n, 2),
+            }
+        )
+
+    best = min(points, key=lambda pt: pt["expected_total_cost_inr"])
+    return {
+        "available": True,
+        "message": "Cost-sensitive threshold sweep computed from verified outcomes.",
+        "verified_sample_count": n,
+        "cost_fp_inr": cost_fp_inr,
+        "cost_fn_inr": cost_fn_inr,
+        "optimal_threshold": best["threshold"],
+        "min_expected_total_cost_inr": best["expected_total_cost_inr"],
+        "thresholds": points,
     }
