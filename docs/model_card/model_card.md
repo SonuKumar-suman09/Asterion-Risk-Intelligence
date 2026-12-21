@@ -3,8 +3,8 @@
 ## Model Overview
 - **Purpose**: Estimate probability of loan default (`loan_status = 1`) for educational and portfolio risk intelligence workflows.
 - **Candidates Trained**: Logistic Regression (`class_weight="balanced"`), Random Forest (`class_weight="balanced_subsample"`), XGBoost (`scale_pos_weight`).
-- **Active Champion (`v1.0.0`)**: `logistic_regression` selected via composite score (`0.45 * ROC-AUC + 0.35 * PR-AUC + 0.20 * F1`, tie-broken by lower Brier score).
-- **Calibration**: Sigmoid calibration (`CalibratedClassifierCV`) fit on the held-out 15% validation split.
+- **Active Champion (`v1.0.0`)**: `logistic_regression` selected strictly on **validation-set** composite score (`0.45 * val_ROC-AUC + 0.35 * val_PR-AUC + 0.20 * val_F1`, tie-broken by lower validation Brier score)—never test data.
+- **Calibration**: Both Platt scaling (`sigmoid`) and `isotonic` calibration are fit on the held-out 15% validation split and selected by validation Brier score before final evaluation on the untouched 15% test split.
 
 ## Dataset & Features (`credit_risk_v1`)
 - **Attribution**: Structured after the public Kaggle Credit Risk Dataset schema (`11` applicant/loan features + `loan_status` target). When no external CSV is supplied, `ml/preprocessing/dataset_loader.py` generates a reproducible 12,000-row benchmark dataset.

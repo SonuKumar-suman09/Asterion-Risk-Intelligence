@@ -104,16 +104,16 @@ def compute_calibration_report(
 def select_champion_model(
     candidates: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Select the best model using ROC-AUC, PR-AUC, and F1 (never accuracy alone).
+    """Select the best model strictly using validation metrics (never test data).
 
-    Composite score: 0.45 * roc_auc + 0.35 * pr_auc + 0.20 * f1_score,
-    breaking ties by lower brier_score (better probability calibration).
+    Composite score: 0.45 * val_roc_auc + 0.35 * val_pr_auc + 0.20 * val_f1_score,
+    breaking ties by lower validation brier_score (better probability calibration).
     """
     if not candidates:
         raise ValueError("No candidate models provided for selection.")
 
     def _score(entry: dict[str, Any]) -> tuple[float, float]:
-        m = entry["test_metrics"]
+        m = entry["validation_metrics"]
         composite = (
             0.45 * m["roc_auc"] + 0.35 * m["pr_auc"] + 0.20 * m["f1_score"]
         )
