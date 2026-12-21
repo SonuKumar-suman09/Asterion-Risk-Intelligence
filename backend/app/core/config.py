@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "dev-secret-key-change-in-production-min-32-bytes"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    max_upload_mb: int = 25
+    upload_dir: str = "uploads"
 
     model_config = SettingsConfigDict(
         env_file=".env",
