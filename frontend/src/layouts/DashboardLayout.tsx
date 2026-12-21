@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Activity,
   AlertTriangle,
@@ -8,6 +8,7 @@ import {
   Database,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   Settings,
   ShieldCheck,
@@ -16,6 +17,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/context/AuthContext";
 
 const NAV_ITEMS = [
   { to: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -32,6 +35,13 @@ const NAV_ITEMS = [
 
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-asterion-surface border-r border-asterion-border">
@@ -80,9 +90,7 @@ export function DashboardLayout() {
 
       <div className="border-t border-asterion-border p-4">
         <div className="rounded-lg bg-asterion-bg/80 p-3 border border-asterion-border">
-          <p className="text-xs font-medium text-asterion-text">
-            Active Model
-          </p>
+          <p className="text-xs font-medium text-asterion-text">Active Model</p>
           <p className="mt-0.5 text-xs text-asterion-muted">
             Not yet trained (Phase 5)
           </p>
@@ -93,10 +101,8 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-asterion-bg text-asterion-text">
-      {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -107,7 +113,6 @@ export function DashboardLayout() {
         </div>
       )}
 
-      {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
         <header className="flex h-16 items-center justify-between border-b border-asterion-border bg-asterion-surface/80 px-4 sm:px-6 backdrop-blur">
           <div className="flex items-center gap-3">
@@ -125,13 +130,25 @@ export function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Badge tone="teal">Phase 1 Shell</Badge>
-            <NavLink
-              to="/login"
-              className="text-xs font-medium text-asterion-muted hover:text-asterion-text"
-            >
-              Sign In
-            </NavLink>
+            {user && (
+              <>
+                <span className="hidden sm:inline text-xs text-asterion-text">
+                  {user.full_name}
+                </span>
+                <Badge tone={user.role === "admin" ? "teal" : "neutral"}>
+                  {user.role.toUpperCase()}
+                </Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLogout}
+                  aria-label="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </Button>
+              </>
+            )}
           </div>
         </header>
 

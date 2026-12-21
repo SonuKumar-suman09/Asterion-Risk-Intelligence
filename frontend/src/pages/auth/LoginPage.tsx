@@ -1,9 +1,12 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/services/apiClient";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -13,6 +16,15 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const fromPath =
+    (location.state as { from?: { pathname?: string } } | null)?.from
+      ?.pathname ?? "/overview";
+
   const {
     register,
     handleSubmit,
@@ -21,8 +33,16 @@ export function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
-  const onSubmit = (_data: LoginFormValues) => {
-    // Wired to /api/v1/auth/login in Phase 2
+  const onSubmit = async (data: LoginFormValues) => {
+    setServerError(null);
+    try {
+      await login(data.email, data.password);
+      navigate(fromPath, { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof ApiError ? err.message : "Unable to sign in right now."
+      );
+    }
   };
 
   return (
@@ -40,6 +60,12 @@ export function LoginPage() {
           </p>
         </CardHeader>
         <CardContent>
+          {serverError && (
+            <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              {serverError}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label
@@ -92,7 +118,7 @@ export function LoginPage() {
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              Sign In
+              {isSubmitting ? "Signing in..." : "Sign In"}
             </Button>
           </form>
 
