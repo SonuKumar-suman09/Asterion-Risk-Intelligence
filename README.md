@@ -84,7 +84,7 @@ Trained on a stratified **70% / 15% / 15%** (train / validation / test) split wi
 | `xgboost` | 0.8021 | 0.5393 | 0.4229 | 0.1225 | Standby |
 | `random_forest` | 0.7984 | 0.5389 | 0.4283 | 0.1233 | Standby |
 
-> Champion selection uses composite ranking (`0.45 * ROC-AUC + 0.35 * PR-AUC + 0.20 * F1`, tie-broken by lower Brier score)—never accuracy alone.
+> Champion selection uses composite ranking strictly on **validation-set** metrics (`0.45 * ROC-AUC + 0.35 * PR-AUC + 0.20 * F1`, tie-broken by lower Brier score) before evaluating on the untouched test set—never accuracy alone and never test-set selection.
 
 ---
 

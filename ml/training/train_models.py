@@ -215,18 +215,9 @@ def run_training_pipeline(
             selected_method = "sigmoid"
             calibrated_model = sigmoid_cal
 
-        uncal_test_probs = best_pipeline.predict_proba(X_test)[:, 1]
-        sig_test_probs = sigmoid_cal.predict_proba(X_test)[:, 1]
-        iso_test_probs = isotonic_cal.predict_proba(X_test)[:, 1]
-        test_probs = calibrated_model.predict_proba(X_test)[:, 1]
-
-        test_metrics = compute_classification_metrics(y_test.to_numpy(), test_probs)
-        calibration_report = compute_calibration_report(
-            y_true=y_test.to_numpy(),
-            uncalibrated_probs=uncal_test_probs,
-            sigmoid_probs=sig_test_probs,
-            isotonic_probs=iso_test_probs,
-            selected_method=selected_method,
+        val_probs = calibrated_model.predict_proba(X_val)[:, 1]
+        validation_metrics = compute_classification_metrics(
+            y_val.to_numpy(), val_probs
         )
 
         feature_names = get_feature_names(
@@ -254,8 +245,7 @@ def run_training_pipeline(
                     for k, v in search.best_params_.items()
                 },
                 "cv_roc_auc": round(float(search.best_score_), 4),
-                "test_metrics": test_metrics,
-                "calibration_report": calibration_report,
+                "validation_metrics": validation_metrics,
                 "feature_schema": {
                     "raw_numeric": NUMERIC_FEATURES,
                     "raw_categorical": CATEGORICAL_FEATURES,
@@ -263,11 +253,41 @@ def run_training_pipeline(
                 },
                 "trained_at": trained_at,
                 "is_active": False,
+                "_calibrated_model": calibrated_model,
+                "_base_pipeline": best_pipeline,
+                "_sigmoid_cal": sigmoid_cal,
+                "_isotonic_cal": isotonic_cal,
+                "_selected_method": selected_method,
             }
         )
 
+    # Select champion strictly on validation metrics (never test data)
     champion = select_champion_model(trained_entries)
     champion["is_active"] = True
+
+    # Evaluate on untouched test set after champion selection is finalized
+    for entry in trained_entries:
+        cal_model = entry.pop("_calibrated_model")
+        base_pipe = entry.pop("_base_pipeline")
+        sig_cal = entry.pop("_sigmoid_cal")
+        iso_cal = entry.pop("_isotonic_cal")
+        sel_method = entry.pop("_selected_method")
+
+        uncal_test_probs = base_pipe.predict_proba(X_test)[:, 1]
+        sig_test_probs = sig_cal.predict_proba(X_test)[:, 1]
+        iso_test_probs = iso_cal.predict_proba(X_test)[:, 1]
+        test_probs = cal_model.predict_proba(X_test)[:, 1]
+
+        entry["test_metrics"] = compute_classification_metrics(
+            y_test.to_numpy(), test_probs
+        )
+        entry["calibration_report"] = compute_calibration_report(
+            y_true=y_test.to_numpy(),
+            uncalibrated_probs=uncal_test_probs,
+            sigmoid_probs=sig_test_probs,
+            isotonic_probs=iso_test_probs,
+            selected_method=sel_method,
+        )
 
     active_bundle = joblib.load(champion["artifact_path"])
     joblib.dump(active_bundle, artifacts_path / "active_model.joblib")
@@ -286,6 +306,7 @@ def run_training_pipeline(
             "scale_pos_weight": scale_pos_weight,
         },
         "reference_stats_path": str(ref_stats_path),
+        "selection_split": "validation",
         "champion_model": champion["model_name"],
         "models": trained_entries,
     }
