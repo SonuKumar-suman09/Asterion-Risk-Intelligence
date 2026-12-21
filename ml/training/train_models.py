@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -234,12 +235,14 @@ def run_training_pipeline(
             "trained_at": trained_at,
         }
         joblib.dump(bundle, artifact_file)
+        artifact_sha256 = hashlib.sha256(artifact_file.read_bytes()).hexdigest()
 
         trained_entries.append(
             {
                 "model_name": model_name,
                 "version": version,
                 "artifact_path": str(artifact_file),
+                "artifact_sha256": artifact_sha256,
                 "hyperparameters": {
                     k.replace("classifier__", ""): v
                     for k, v in search.best_params_.items()

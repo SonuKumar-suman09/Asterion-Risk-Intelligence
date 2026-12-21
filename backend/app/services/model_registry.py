@@ -53,12 +53,16 @@ def sync_manifest_to_db(
         if trained_at.tzinfo is None:
             trained_at = trained_at.replace(tzinfo=timezone.utc)
 
+        feature_schema = dict(entry["feature_schema"])
+        if entry.get("artifact_sha256"):
+            feature_schema["artifact_sha256"] = entry["artifact_sha256"]
+
         if existing is None:
             mv = ModelVersion(
                 model_name=model_name,
                 version=version,
                 artifact_path=entry["artifact_path"],
-                feature_schema=entry["feature_schema"],
+                feature_schema=feature_schema,
                 hyperparameters=entry["hyperparameters"],
                 calibration_report=entry.get("calibration_report", {}),
                 is_active=bool(entry.get("is_active", False)),
@@ -86,7 +90,7 @@ def sync_manifest_to_db(
             synced.append(mv)
         else:
             existing.artifact_path = entry["artifact_path"]
-            existing.feature_schema = entry["feature_schema"]
+            existing.feature_schema = feature_schema
             existing.hyperparameters = entry["hyperparameters"]
             existing.calibration_report = entry.get("calibration_report", {})
             existing.is_active = bool(entry.get("is_active", existing.is_active))
@@ -141,9 +145,13 @@ def activate_model_version(db: Session, model_id: UUID) -> ModelVersion:
     artifact_path = Path(target.artifact_path)
     if not artifact_path.is_absolute():
         artifact_path = REPO_ROOT / artifact_path
-    if artifact_path.exists():
-        bundle = joblib.load(artifact_path)
-        joblib.dump(bundle, REPO_ROOT / "ml" / "artifacts" / "active_model.joblib")
+    if not artifact_path.exists():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Model artifact missing for {target.model_name} ({target.version}).",
+        )
+    bundle = joblib.load(artifact_path)
+    joblib.dump(bundle, REPO_ROOT / "ml" / "artifacts" / "active_model.joblib")
 
     db.commit()
     db.refresh(target)
