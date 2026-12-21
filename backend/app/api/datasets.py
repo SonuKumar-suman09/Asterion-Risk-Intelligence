@@ -22,6 +22,7 @@ from app.services.dataset_service import (
     read_dataset_preview,
     validate_and_ingest_csv,
 )
+from app.services.storage import get_storage_backend
 
 router = APIRouter(prefix="/datasets", tags=["Datasets"])
 
@@ -128,15 +129,12 @@ def delete_dataset(
 ) -> None:
     """Delete a dataset record and its stored CSV file (owner or admin)."""
     dataset = _get_authorized_dataset(dataset_id, current_user, db)
-    from pathlib import Path
-
-    file_path = Path(dataset.file_path)
+    storage_ref = dataset.file_path
     dataset_name = dataset.name
     db.delete(dataset)
     db.commit()
 
-    if file_path.exists():
-        file_path.unlink(missing_ok=True)
+    get_storage_backend().delete(storage_ref)
 
     record_audit_log(
         db,

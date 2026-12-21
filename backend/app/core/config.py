@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     max_upload_mb: int = 25
     upload_dir: str = "uploads"
+    storage_backend: str = "local"
+    s3_bucket: str | None = None
+    s3_prefix: str = "asterion-datasets"
+    s3_endpoint_url: str | None = None
     initial_admin_email: str | None = None
     initial_admin_password: str | None = None
     initial_admin_full_name: str = "Asterion Administrator"
