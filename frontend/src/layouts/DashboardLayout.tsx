@@ -131,7 +131,9 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-asterion-bg text-asterion-text">
-      <aside className="hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
+      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+        {sidebarContent}
+      </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
@@ -144,17 +146,17 @@ export function DashboardLayout() {
       )}
 
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="flex h-16 items-center justify-between border-b border-asterion-border bg-asterion-surface/80 px-4 sm:px-6 backdrop-blur">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-asterion-border bg-asterion-surface/95 px-4 sm:px-6 backdrop-blur">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              className="lg:hidden rounded-lg p-2 text-asterion-muted hover:bg-slate-800 hover:text-asterion-text"
+              className="lg:hidden shrink-0 rounded-lg p-2 text-asterion-muted hover:bg-slate-800 hover:text-asterion-text"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-medium text-asterion-muted">
+            <span className="truncate text-xs sm:text-sm font-medium text-asterion-muted">
               Enterprise Credit Risk &amp; Predictive Analytics
             </span>
           </div>
