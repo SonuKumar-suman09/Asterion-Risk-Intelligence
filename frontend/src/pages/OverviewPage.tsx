@@ -434,6 +434,7 @@ export function OverviewPage() {
                       innerRadius={60}
                       outerRadius={95}
                       paddingAngle={3}
+                      isAnimationActive={false}
                       onClick={(entry: { category?: string }) => {
                         if (entry?.category) {
                           setRiskCategory((prev) =>
@@ -491,6 +492,7 @@ export function OverviewPage() {
                       stroke="#14B8A6"
                       strokeWidth={2}
                       dot={{ r: 4 }}
+                      isAnimationActive={false}
                       name="Total Predictions"
                     />
                     <Line
@@ -499,6 +501,7 @@ export function OverviewPage() {
                       stroke="#F43F5E"
                       strokeWidth={2}
                       dot={{ r: 4 }}
+                      isAnimationActive={false}
                       name="High Risk"
                     />
                   </LineChart>
@@ -527,6 +530,7 @@ export function OverviewPage() {
                       name="Predictions"
                       fill="#38BDF8"
                       radius={[4, 4, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -561,6 +565,7 @@ export function OverviewPage() {
                       fill="#14B8A6"
                       radius={[4, 4, 0, 0]}
                       cursor="pointer"
+                      isAnimationActive={false}
                       onClick={(entry: { category?: string }) => {
                         if (entry?.category) {
                           setLoanIntent((prev) =>
@@ -625,6 +630,7 @@ export function OverviewPage() {
                           (pt) => pt.risk_category === tier
                         )}
                         fill={RISK_COLORS[tier]}
+                        isAnimationActive={false}
                       />
                     ))}
                   </ScatterChart>
@@ -658,6 +664,7 @@ export function OverviewPage() {
                       fill="#818CF8"
                       radius={[4, 4, 0, 0]}
                       cursor="pointer"
+                      isAnimationActive={false}
                       onClick={(entry: { category?: string }) => {
                         if (entry?.category) {
                           setHomeOwnership((prev) =>

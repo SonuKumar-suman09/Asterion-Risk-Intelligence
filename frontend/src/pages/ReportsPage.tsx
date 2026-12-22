@@ -302,7 +302,7 @@ export function ReportsPage() {
       {/* Compact Report Statistics Preview */}
       {!invalidReportDates && summary && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-asterion-text">
               Report Scope Snapshot
             </h2>
