@@ -108,14 +108,40 @@ def test_full_end_to_end_journey_and_security_controls(
     assert sqli_res.status_code == 200
     assert sqli_res.json() == []
 
-    # 5. Executive PDF report generation
+    # 5. Executive PDF report generation & Overview/Reports consistency
+    ov_data = client.get("/api/v1/analytics/overview", headers=analyst_headers).json()
+    rep_data = client.get("/api/v1/reports/overview", headers=analyst_headers).json()
+    assert rep_data["total_applications"] == ov_data["total_applications"]
+    assert rep_data["high_risk_count"] == ov_data["high_risk_count"]
+    assert (
+        rep_data["avg_predicted_default_probability"]
+        == ov_data["avg_predicted_default_probability"]
+    )
+    assert rep_data["active_model"] == ov_data["active_model"]
+
     pdf_res = client.get("/api/v1/reports/overview.pdf", headers=analyst_headers)
     assert pdf_res.status_code == 200
     assert pdf_res.headers["content-type"] == "application/pdf"
     assert pdf_res.content.startswith(b"%PDF-")
 
-    # 6. Admin audit logs contain recorded events
-    logs_res = client.get("/api/v1/audit-logs", headers=admin_headers)
+    csv_res = client.get("/api/v1/analytics/export.csv", headers=analyst_headers)
+    assert csv_res.status_code == 200
+    header_cols = csv_res.text.splitlines()[0].split(",")
+    assert "model_name" in header_cols
+    assert "model_version" in header_cols
+
+    # 6. Admin audit logs contain recorded events with search/filter/pagination
+    logs_res = client.get("/api/v1/audit-logs?page=1&page_size=20", headers=admin_headers)
     assert logs_res.status_code == 200
-    actions = {entry["action"] for entry in logs_res.json()}
+    logs_payload = logs_res.json()
+    assert logs_payload["total"] >= 1
+    actions = {entry["action"] for entry in logs_payload["items"]}
+    assert "prediction.single" in actions
+
+    filtered_logs = client.get(
+        "/api/v1/audit-logs?action=prediction.single&search=analyst@asterion.dev",
+        headers=admin_headers,
+    )
+    assert filtered_logs.status_code == 200
+    assert filtered_logs.json()["total"] >= 1
     assert {"user.register", "prediction.single"}.issubset(actions)
