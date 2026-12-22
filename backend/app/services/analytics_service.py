@@ -293,6 +293,13 @@ def compute_portfolio_analytics(
     }
 
 
+def _sanitize_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)."""
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
 def export_predictions_csv(
     db: Session,
     *,
@@ -333,16 +340,16 @@ def export_predictions_csv(
         f = p.input_features
         writer.writerow(
             [
-                str(p.id),
-                p.created_at.isoformat(),
+                _sanitize_csv_cell(str(p.id)),
+                _sanitize_csv_cell(p.created_at.isoformat()),
                 p.default_probability,
-                p.risk_category,
+                _sanitize_csv_cell(p.risk_category),
                 p.actual_default if p.actual_default is not None else "",
                 f.get("person_age", ""),
                 f.get("person_income", ""),
-                f.get("person_home_ownership", ""),
-                f.get("loan_intent", ""),
-                f.get("loan_grade", ""),
+                _sanitize_csv_cell(f.get("person_home_ownership", "")),
+                _sanitize_csv_cell(f.get("loan_intent", "")),
+                _sanitize_csv_cell(f.get("loan_grade", "")),
                 f.get("loan_amnt", ""),
                 f.get("loan_int_rate", ""),
             ]
