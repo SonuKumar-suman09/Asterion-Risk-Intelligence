@@ -71,7 +71,8 @@ def test_full_end_to_end_journey_and_security_controls(
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
     analyst_headers = {"Authorization": f"Bearer {analyst_token}"}
 
-    # 2. Analyst cannot access admin audit logs -> 403
+    # 2. Unauthenticated -> 401, Analyst -> 403 on admin audit logs
+    assert client.get("/api/v1/audit-logs").status_code == 401
     assert (
         client.get("/api/v1/audit-logs", headers=analyst_headers).status_code
         == 403
