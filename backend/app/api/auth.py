@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_admin
 from app.core.database import get_db
+from app.core.rate_limit import enforce_auth_rate_limit
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.entities import User
 from app.schemas.auth import (
@@ -34,6 +35,7 @@ def register_user(
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
     """Register a new public user. Always assigns the least-privilege `analyst` role."""
+    enforce_auth_rate_limit(request, bucket="register", max_requests=30, window_seconds=60)
     normalized_email = payload.email.strip().lower()
     existing = db.scalar(select(User).where(User.email == normalized_email))
     if existing is not None:
@@ -79,6 +81,7 @@ def login_user(
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
     """Authenticate user credentials and issue a JWT access token."""
+    enforce_auth_rate_limit(request, bucket="login", max_requests=30, window_seconds=60)
     normalized_email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == normalized_email))
 

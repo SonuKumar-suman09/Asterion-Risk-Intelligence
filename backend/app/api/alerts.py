@@ -62,11 +62,13 @@ def scan_for_anomalies(
 def get_alerts(
     severity: str | None = Query(default=None),
     status_filter: str | None = Query(default=None, alias="status"),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[AlertResponse]:
-    """List anomaly alerts with optional severity and status filters."""
-    alerts = list_alerts(db, severity=severity, alert_status=status_filter)
+    """List anomaly alerts accessible to the current user."""
+    alerts = list_alerts(
+        db, user=current_user, severity=severity, alert_status=status_filter
+    )
     return [AlertResponse.model_validate(a) for a in alerts]
 
 

@@ -137,6 +137,7 @@ def run_isolation_forest_scan(
         severity, rule = classify_anomaly_severity(anomaly_score)
         alert = Alert(
             prediction_id=prediction_ids[idx],
+            created_by=user.id,
             anomaly_score=anomaly_score,
             severity=severity,
             rule_triggered=rule,
@@ -156,12 +157,15 @@ def run_isolation_forest_scan(
 def list_alerts(
     db: Session,
     *,
+    user: User,
     severity: str | None = None,
     alert_status: str | None = None,
     limit: int = 100,
 ) -> list[Alert]:
-    """List persisted anomaly alerts with optional severity and status filters."""
+    """List persisted anomaly alerts scoped by user ownership (admins see all)."""
     stmt = select(Alert).order_by(Alert.created_at.desc()).limit(limit)
+    if user.role != "admin":
+        stmt = stmt.where(Alert.created_by == user.id)
     if severity:
         stmt = stmt.where(Alert.severity == severity)
     if alert_status:
@@ -177,12 +181,17 @@ def review_alert(
     new_status: str,
     review_notes: str | None,
 ) -> Alert:
-    """Mark an anomaly alert as reviewed or dismissed."""
+    """Mark an anomaly alert as reviewed or dismissed (owner or admin only)."""
     alert = db.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Alert not found.",
+        )
+    if reviewer.role != "admin" and alert.created_by != reviewer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to review this alert.",
         )
     alert.status = new_status
     alert.review_notes = review_notes

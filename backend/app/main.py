@@ -26,6 +26,12 @@ logger = configure_logging()
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
     settings = get_settings()
+    is_prod = settings.environment.strip().lower() == "production"
+
+    if is_prod and "change-in-production" in settings.jwt_secret_key:
+        raise RuntimeError(
+            "JWT_SECRET_KEY must be set to a strong secret in production."
+        )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -35,8 +41,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
         lifespan=lifespan,
     )
 
