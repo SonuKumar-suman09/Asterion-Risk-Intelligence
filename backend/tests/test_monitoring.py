@@ -119,5 +119,32 @@ def test_monitoring_overview_drift_and_verified_performance(
 
     drift = client.get("/api/v1/monitoring/drift", headers=headers).json()
     assert drift["current_sample_count"] == 6
+    assert drift["sample_size_warning"] is not None
     assert len(drift["features"]) > 0
     assert drift["overall_psi"] is not None
+
+    # Historical snapshot capture & listing
+    snap_res = client.post("/api/v1/monitoring/snapshots", headers=headers)
+    assert snap_res.status_code == 201
+    snap = snap_res.json()
+    assert snap["reference_dataset_version"] == "credit_risk_v1"
+    assert snap["current_sample_count"] == 6
+    assert snap["verified_roc_auc"] is not None
+
+    snaps_list = client.get("/api/v1/monitoring/snapshots", headers=headers)
+    assert snaps_list.status_code == 200
+    assert len(snaps_list.json()) == 1
+
+    # Cost optimization threshold sweep on verified outcomes
+    cost_res = client.post(
+        "/api/v1/monitoring/cost-optimization",
+        headers=headers,
+        json={"cost_fp_inr": 2000, "cost_fn_inr": 60000},
+    )
+    assert cost_res.status_code == 200
+    cost_data = cost_res.json()
+    assert cost_data["available"] is True
+    assert cost_data["verified_sample_count"] == 5
+    assert len(cost_data["thresholds"]) == 17
+    assert cost_data["optimal_threshold"] is not None
+    assert "not actual financial losses" in cost_data["disclaimer"]

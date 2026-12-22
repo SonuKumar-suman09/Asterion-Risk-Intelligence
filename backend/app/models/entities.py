@@ -346,3 +346,31 @@ class AuditLog(Base):
     )
 
     user: Mapped["User | None"] = relationship(back_populates="audit_logs")
+
+
+class MonitoringSnapshot(Base):
+    """Historical point-in-time snapshot of data drift and verified performance."""
+
+    __tablename__ = "monitoring_snapshots"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    reference_dataset_version: Mapped[str] = mapped_column(
+        String(100), nullable=False, default="credit_risk_v1"
+    )
+    reference_row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    current_sample_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    overall_psi: Mapped[float | None] = mapped_column(Float, nullable=True)
+    overall_status: Mapped[str] = mapped_column(String(50), nullable=False)
+    verified_outcome_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    verified_roc_auc: Mapped[float | None] = mapped_column(Float, nullable=True)
+    feature_psi_summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONVariant, nullable=False, default=dict
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, index=True
+    )

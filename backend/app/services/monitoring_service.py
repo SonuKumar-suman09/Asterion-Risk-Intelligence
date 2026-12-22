@@ -14,6 +14,7 @@ from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
     brier_score_loss,
+    confusion_matrix,
     f1_score,
     precision_score,
     recall_score,
@@ -22,7 +23,7 @@ from sklearn.metrics import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.entities import Prediction, User
+from app.models.entities import MonitoringSnapshot, Prediction, User
 from app.services.model_registry import REPO_ROOT, list_registered_models
 
 DEFAULT_REFERENCE_STATS_PATH = REPO_ROOT / "ml" / "artifacts" / "reference_stats.json"
@@ -184,8 +185,14 @@ def compute_feature_drift(
     if not preds or not ref_stats.get("numeric_bins"):
         return {
             "monitoring_timestamp": now,
+            "reference_dataset_version": "credit_risk_v1",
             "reference_row_count": int(ref_stats.get("row_count", 0)),
             "current_sample_count": len(preds),
+            "sample_size_warning": (
+                "Insufficient inference records (< 30) for reliable PSI estimation."
+                if len(preds) < 30
+                else None
+            ),
             "overall_psi": None,
             "overall_status": "Insufficient inference records to compute drift.",
             "features": [],
@@ -251,9 +258,126 @@ def compute_feature_drift(
 
     return {
         "monitoring_timestamp": now,
+        "reference_dataset_version": "credit_risk_v1",
         "reference_row_count": int(ref_stats.get("row_count", 0)),
         "current_sample_count": len(preds),
+        "sample_size_warning": (
+            f"Current inference sample ({len(preds)} records) is below 30; "
+            "PSI estimates may be noisy."
+            if len(preds) < 30
+            else None
+        ),
         "overall_psi": overall_psi,
         "overall_status": overall_status,
         "features": features_out,
+    }
+
+
+def capture_monitoring_snapshot(
+    db: Session,
+    *,
+    user: User,
+    ref_path: Path = DEFAULT_REFERENCE_STATS_PATH,
+) -> MonitoringSnapshot:
+    """Persist a historical snapshot separating data drift from verified performance."""
+    drift = compute_feature_drift(db, user=user, ref_path=ref_path)
+    overview = compute_monitoring_overview(db, user=user, ref_path=ref_path)
+    live_perf = overview.get("live_performance")
+
+    snap = MonitoringSnapshot(
+        created_by=user.id,
+        reference_dataset_version=drift["reference_dataset_version"],
+        reference_row_count=drift["reference_row_count"],
+        current_sample_count=drift["current_sample_count"],
+        overall_psi=drift["overall_psi"],
+        overall_status=drift["overall_status"],
+        verified_outcome_count=overview["verified_outcome_count"],
+        verified_roc_auc=live_perf["roc_auc"] if live_perf else None,
+        feature_psi_summary={
+            f["feature"]: f["psi"] for f in drift["features"][:10]
+        },
+    )
+    db.add(snap)
+    db.commit()
+    db.refresh(snap)
+    return snap
+
+
+def list_monitoring_snapshots(
+    db: Session, *, limit: int = 30
+) -> list[MonitoringSnapshot]:
+    """Return historical monitoring snapshots ordered newest first."""
+    stmt = (
+        select(MonitoringSnapshot)
+        .order_by(MonitoringSnapshot.recorded_at.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(stmt).all())
+
+
+def compute_cost_optimization(
+    db: Session,
+    *,
+    user: User,
+    cost_fp_inr: float,
+    cost_fn_inr: float,
+) -> dict[str, Any]:
+    """Sweep decision thresholds on verified predictions to minimize expected INR cost."""
+    preds = _get_user_predictions(db, user)
+    verified = [p for p in preds if p.actual_default is not None]
+
+    if len(verified) < 5:
+        return {
+            "available": False,
+            "message": (
+                f"Only {len(verified)} verified outcome(s) available; minimum 5 "
+                "verified predictions are required for threshold cost analysis."
+            ),
+            "verified_sample_count": len(verified),
+            "cost_fp_inr": cost_fp_inr,
+            "cost_fn_inr": cost_fn_inr,
+            "optimal_threshold": None,
+            "min_expected_total_cost_inr": None,
+            "thresholds": [],
+        }
+
+    y_true = np.asarray([int(bool(p.actual_default)) for p in verified])
+    y_prob = np.asarray([p.default_probability for p in verified])
+    n = len(y_true)
+
+    points: list[dict[str, Any]] = []
+    for step in range(10, 95, 5):
+        thresh = round(step / 100.0, 2)
+        y_pred = (y_prob >= thresh).astype(int)
+        _tn, fp, fn, _tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+        total_cost = round(float(fp * cost_fp_inr + fn * cost_fn_inr), 2)
+        points.append(
+            {
+                "threshold": thresh,
+                "precision": round(
+                    float(precision_score(y_true, y_pred, zero_division=0)), 4
+                ),
+                "recall": round(
+                    float(recall_score(y_true, y_pred, zero_division=0)), 4
+                ),
+                "f1_score": round(
+                    float(f1_score(y_true, y_pred, zero_division=0)), 4
+                ),
+                "false_positives": int(fp),
+                "false_negatives": int(fn),
+                "expected_total_cost_inr": total_cost,
+                "expected_cost_per_app_inr": round(total_cost / n, 2),
+            }
+        )
+
+    best = min(points, key=lambda pt: pt["expected_total_cost_inr"])
+    return {
+        "available": True,
+        "message": "Cost-sensitive threshold sweep computed from verified outcomes.",
+        "verified_sample_count": n,
+        "cost_fp_inr": cost_fp_inr,
+        "cost_fn_inr": cost_fn_inr,
+        "optimal_threshold": best["threshold"],
+        "min_expected_total_cost_inr": best["expected_total_cost_inr"],
+        "thresholds": points,
     }

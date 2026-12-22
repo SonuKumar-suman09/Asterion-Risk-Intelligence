@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bar,
@@ -27,6 +28,8 @@ const DRIFT_TONE: Record<string, "low" | "medium" | "high"> = {
 export function ModelMonitoringPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [costFpInr, setCostFpInr] = useState(5000);
+  const [costFnInr, setCostFnInr] = useState(50000);
 
   const overviewQuery = useQuery({
     queryKey: ["monitoring-overview"],
@@ -36,6 +39,27 @@ export function ModelMonitoringPage() {
   const driftQuery = useQuery({
     queryKey: ["monitoring-drift"],
     queryFn: () => monitoringService.getDrift(),
+  });
+
+  const costQuery = useQuery({
+    queryKey: ["cost-optimization", costFpInr, costFnInr],
+    queryFn: () =>
+      monitoringService.optimizeCost({
+        cost_fp_inr: costFpInr,
+        cost_fn_inr: costFnInr,
+      }),
+  });
+
+  const snapshotsQuery = useQuery({
+    queryKey: ["monitoring-snapshots"],
+    queryFn: () => monitoringService.listSnapshots(),
+  });
+
+  const captureSnapshotMutation = useMutation({
+    mutationFn: () => monitoringService.captureSnapshot(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["monitoring-snapshots"] });
+    },
   });
 
   const activateMutation = useMutation({
@@ -355,6 +379,129 @@ export function ModelMonitoringPage() {
             </Card>
           )}
 
+          {/* Business Cost Optimization & Precision-Recall Trade-off */}
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Business Cost Optimization &amp; Threshold Analysis
+                </h2>
+                <p className="text-xs text-asterion-muted">
+                  Optimize decision threshold using hypothetical False-Positive and False-Negative cost assumptions (₹).
+                </p>
+              </div>
+              {costQuery.data?.available && costQuery.data.optimal_threshold !== null && (
+                <Badge tone="teal">
+                  Optimal Threshold: {costQuery.data.optimal_threshold} (₹
+                  {costQuery.data.min_expected_total_cost_inr?.toLocaleString("en-IN")})
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-end gap-4">
+                <div>
+                  <label className="block text-xs text-asterion-muted">
+                    False Positive Cost (₹) — Rejected Good Loan
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={costFpInr}
+                    onChange={(e) => setCostFpInr(Math.max(1, Number(e.target.value)))}
+                    className="mt-1 w-48 rounded-lg border border-asterion-border bg-asterion-surface px-3 py-1.5 text-xs text-asterion-text"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-asterion-muted">
+                    False Negative Cost (₹) — Missed Default
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={costFnInr}
+                    onChange={(e) => setCostFnInr(Math.max(1, Number(e.target.value)))}
+                    className="mt-1 w-48 rounded-lg border border-asterion-border bg-asterion-surface px-3 py-1.5 text-xs text-asterion-text"
+                  />
+                </div>
+              </div>
+
+              {!costQuery.data?.available ? (
+                <div className="rounded-lg border border-asterion-border bg-asterion-bg p-4 text-xs text-asterion-muted">
+                  {costQuery.data?.message ?? "Loading threshold cost analysis..."}
+                </div>
+              ) : (
+                <>
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="h-64">
+                      <p className="mb-2 text-xs font-medium text-asterion-muted">
+                        Expected Classification Cost (₹) by Threshold
+                      </p>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={costQuery.data.thresholds}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                          <XAxis dataKey="threshold" stroke="#94A3B8" fontSize={11} />
+                          <YAxis stroke="#94A3B8" fontSize={11} />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#111827",
+                              borderColor: "#1E293B",
+                              color: "#F8FAFC",
+                            }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="expected_total_cost_inr"
+                            stroke="#F43F5E"
+                            strokeWidth={2}
+                            name="Expected Cost (₹)"
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+
+                    <div className="h-64">
+                      <p className="mb-2 text-xs font-medium text-asterion-muted">
+                        Precision–Recall Trade-off by Threshold
+                      </p>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={costQuery.data.thresholds}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                          <XAxis dataKey="threshold" stroke="#94A3B8" fontSize={11} />
+                          <YAxis domain={[0, 1]} stroke="#94A3B8" fontSize={11} />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#111827",
+                              borderColor: "#1E293B",
+                              color: "#F8FAFC",
+                            }}
+                          />
+                          <Legend wrapperStyle={{ fontSize: "11px" }} />
+                          <Line
+                            type="monotone"
+                            dataKey="precision"
+                            stroke="#14B8A6"
+                            strokeWidth={2}
+                            name="Precision"
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="recall"
+                            stroke="#38BDF8"
+                            strokeWidth={2}
+                            name="Recall"
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <p className="rounded-lg border border-asterion-border bg-asterion-bg p-3 text-[11px] text-asterion-muted">
+                    {costQuery.data.disclaimer}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
           {/* PSI Feature Drift */}
           <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
@@ -376,6 +523,11 @@ export function ModelMonitoringPage() {
               )}
             </CardHeader>
             <CardContent>
+              {drift?.sample_size_warning && (
+                <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  {drift.sample_size_warning}
+                </div>
+              )}
               {!drift?.features.length ? (
                 <p className="text-xs text-asterion-muted">
                   Score applications in Credit Assessment to measure feature distribution drift against the training reference.
@@ -415,6 +567,80 @@ export function ModelMonitoringPage() {
                             <Badge tone={DRIFT_TONE[f.status] ?? "neutral"}>
                               {f.status.replace("_", " ").toUpperCase()}
                             </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Historical Drift Snapshots */}
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Historical Drift Snapshots
+                </h2>
+                <p className="text-xs text-asterion-muted">
+                  Track feature drift (PSI) separately from verified-outcome performance over time.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={captureSnapshotMutation.isPending}
+                onClick={() => captureSnapshotMutation.mutate()}
+              >
+                {captureSnapshotMutation.isPending
+                  ? "Capturing..."
+                  : "Capture Snapshot"}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {!snapshotsQuery.data?.length ? (
+                <p className="text-xs text-asterion-muted">
+                  No historical snapshots recorded yet. Click Capture Snapshot to log current drift and verified performance.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-asterion-border text-asterion-muted">
+                        <th className="pb-2 font-medium">Recorded At</th>
+                        <th className="pb-2 font-medium">Ref Version</th>
+                        <th className="pb-2 font-medium">Sample Size</th>
+                        <th className="pb-2 font-medium">Overall PSI</th>
+                        <th className="pb-2 font-medium">Drift Status</th>
+                        <th className="pb-2 font-medium">Verified ROC-AUC</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-asterion-border">
+                      {snapshotsQuery.data.map((s) => (
+                        <tr key={s.id}>
+                          <td className="py-2 text-asterion-muted">
+                            {new Date(s.recorded_at).toLocaleString()}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {s.reference_dataset_version}
+                          </td>
+                          <td className="py-2 text-asterion-text">
+                            {s.current_sample_count}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {s.overall_psi !== null ? s.overall_psi.toFixed(4) : "—"}
+                          </td>
+                          <td className="py-2">
+                            <Badge tone={DRIFT_TONE[s.overall_status] ?? "neutral"}>
+                              {s.overall_status}
+                            </Badge>
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {s.verified_roc_auc !== null
+                              ? `${s.verified_roc_auc} (${s.verified_outcome_count} labels)`
+                              : "Awaiting labels"}
                           </td>
                         </tr>
                       ))}
