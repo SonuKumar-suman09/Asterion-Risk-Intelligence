@@ -58,6 +58,21 @@ test("ASTERION Real Browser QA & Visual Verification", async ({ page }) => {
     path: path.join(QA_DIR, "overview-viewport.png"),
     fullPage: false,
   });
+
+  // Hover over Donut ring arc to verify high-contrast tooltip visibility
+  const donutSector = page.locator(".recharts-pie-sector path").first();
+  const sectorBox = await donutSector.boundingBox();
+  expect(sectorBox).not.toBeNull();
+  await page.mouse.move(
+    sectorBox!.x + sectorBox!.width - 12,
+    sectorBox!.y + sectorBox!.height / 2
+  );
+  await expect(page.getByText(/Risk Category:/i)).toBeVisible();
+  await page.screenshot({
+    path: path.join(QA_DIR, "overview-donut-hover.png"),
+    fullPage: false,
+  });
+
   await page.screenshot({
     path: path.join(QA_DIR, "overview-desktop.png"),
     fullPage: true,

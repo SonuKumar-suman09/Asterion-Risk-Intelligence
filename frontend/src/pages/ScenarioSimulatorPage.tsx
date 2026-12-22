@@ -14,6 +14,7 @@ import {
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { ChartTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, LoadingState } from "@/components/ui/StateViews";
 import { scenarioService } from "@/services/scenarioService";
 import { ApiError } from "@/services/apiClient";
@@ -365,11 +366,9 @@ export function ScenarioSimulatorPage() {
                   <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} />
                   <YAxis stroke="#94A3B8" fontSize={11} unit="%" />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#1E293B",
-                      color: "#F8FAFC",
-                    }}
+                    content={<ChartTooltip />}
+                    wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                    allowEscapeViewBox={{ x: false, y: false }}
                   />
                   <Bar dataKey="probability" radius={[4, 4, 0, 0]}>
                     {chartData.map((d) => (

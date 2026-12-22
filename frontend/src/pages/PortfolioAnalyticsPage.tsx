@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { ChartTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, LoadingState } from "@/components/ui/StateViews";
 import { analyticsService } from "@/services/analyticsService";
 import { datasetService } from "@/services/datasetService";
@@ -166,11 +167,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#38BDF8" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -191,11 +190,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#14B8A6" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -216,11 +213,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#F59E0B" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -241,11 +236,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="category" stroke="#94A3B8" fontSize={11} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#14B8A6" radius={[4, 4, 0, 0]} />
                   </BarChart>

@@ -29,6 +29,7 @@ import {
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { ChartTooltip, RiskDonutTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateViews";
 import { analyticsService } from "@/services/analyticsService";
 
@@ -36,13 +37,6 @@ const RISK_COLORS: Record<string, string> = {
   low: "#10B981",
   medium: "#F59E0B",
   high: "#F43F5E",
-};
-
-const TOOLTIP_STYLE = {
-  backgroundColor: "#111827",
-  borderColor: "#1E293B",
-  color: "#F8FAFC",
-  fontSize: "12px",
 };
 
 export function OverviewPage() {
@@ -424,15 +418,17 @@ export function OverviewPage() {
                   n = {data.total_applications.toLocaleString()}
                 </span>
               </CardHeader>
-              <CardContent className="h-72">
+              <CardContent className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+                  <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                     <Pie
                       data={data.risk_distribution}
                       dataKey="count"
                       nameKey="category"
-                      innerRadius={60}
-                      outerRadius={95}
+                      cx="50%"
+                      cy="45%"
+                      innerRadius="46%"
+                      outerRadius="74%"
                       paddingAngle={3}
                       isAnimationActive={false}
                       onClick={(entry: { category?: string }) => {
@@ -453,14 +449,21 @@ export function OverviewPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      formatter={(val: number, name: string, item) => [
-                        `${val.toLocaleString()} (${item?.payload?.percentage ?? 0}%)`,
-                        String(name).toUpperCase(),
-                      ]}
+                      content={<RiskDonutTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Legend
-                      formatter={(value) => String(value).toUpperCase()}
+                      verticalAlign="bottom"
+                      wrapperStyle={{ fontSize: "11px", color: "#E2E8F0", paddingTop: "8px" }}
+                      formatter={(value) => {
+                        const bucket = data.risk_distribution.find(
+                          (b) => b.category === String(value)
+                        );
+                        return bucket
+                          ? `${String(value).toUpperCase()} (${bucket.count} · ${bucket.percentage.toFixed(1)}%)`
+                          : String(value).toUpperCase();
+                      }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -478,14 +481,21 @@ export function OverviewPage() {
                   </span>
                 )}
               </CardHeader>
-              <CardContent className="h-72">
+              <CardContent className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.monthly_trends}>
+                  <LineChart
+                    data={data.monthly_trends}
+                    margin={{ top: 10, right: 16, bottom: 8, left: 0 }}
+                  >
                     <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
                     <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} />
                     <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
-                    <Legend />
+                    <Tooltip
+                      content={<ChartTooltip labelPrefix="Month" />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "11px", color: "#E2E8F0" }} />
                     <Line
                       type="monotone"
                       dataKey="count"
@@ -524,7 +534,11 @@ export function OverviewPage() {
                     <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={11} />
                     <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Tooltip
+                      content={<ChartTooltip labelPrefix="PD Bucket" />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
+                    />
                     <Bar
                       dataKey="count"
                       name="Predictions"
@@ -550,15 +564,17 @@ export function OverviewPage() {
                     <XAxis dataKey="category" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      formatter={(val: number, name: string, item) => [
-                        name === "count"
-                          ? `${val.toLocaleString()} (Avg PD: ${(
-                              (item?.payload?.avg_probability ?? 0) * 100
-                            ).toFixed(1)}%)`
-                          : val,
-                        "Applications",
-                      ]}
+                      content={
+                        <ChartTooltip
+                          labelPrefix="Loan Purpose"
+                          valueFormatter={(val, _name, row) => {
+                            const avgPd = Number(row?.avg_probability ?? 0);
+                            return `${Number(val).toLocaleString()} (Avg PD: ${(avgPd * 100).toFixed(1)}%)`;
+                          }}
+                        />
+                      }
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar
                       dataKey="count"
@@ -614,12 +630,17 @@ export function OverviewPage() {
                     />
                     <ZAxis range={[45, 45]} />
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      formatter={(val: number, name: string) =>
-                        name === "Income" || name === "Loan"
-                          ? `₹${Number(val).toLocaleString("en-IN")}`
-                          : val
+                      content={
+                        <ChartTooltip
+                          valueFormatter={(val, name) =>
+                            name === "Income" || name === "Loan"
+                              ? `₹${Number(val).toLocaleString("en-IN")}`
+                              : String(val)
+                          }
+                        />
                       }
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Legend />
                     {(["low", "medium", "high"] as const).map((tier) => (
@@ -651,13 +672,17 @@ export function OverviewPage() {
                     <XAxis dataKey="category" stroke="#94A3B8" fontSize={11} />
                     <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      formatter={(val: number, _name: string, item) => [
-                        `${val.toLocaleString()} (Avg PD: ${(
-                          (item?.payload?.avg_probability ?? 0) * 100
-                        ).toFixed(1)}%)`,
-                        "Applications",
-                      ]}
+                      content={
+                        <ChartTooltip
+                          labelPrefix="Home Ownership"
+                          valueFormatter={(val, _name, row) => {
+                            const avgPd = Number(row?.avg_probability ?? 0);
+                            return `${Number(val).toLocaleString()} (Avg PD: ${(avgPd * 100).toFixed(1)}%)`;
+                          }}
+                        />
+                      }
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar
                       dataKey="count"
