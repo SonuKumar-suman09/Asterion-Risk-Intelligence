@@ -295,6 +295,15 @@ def run_training_pipeline(
     active_bundle = joblib.load(champion["artifact_path"])
     joblib.dump(active_bundle, artifacts_path / "active_model.joblib")
 
+    # Record champion's validation score distribution for Prediction Drift PSI
+    val_score_edges = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0001]
+    val_scores = active_bundle["calibrated_model"].predict_proba(X_val)[:, 1]
+    score_counts, _ = np.histogram(val_scores, bins=val_score_edges)
+    ref_stats["prediction_score_bins"] = (
+        score_counts / max(score_counts.sum(), 1)
+    ).round(6).tolist()
+    ref_stats_path.write_text(json.dumps(ref_stats, indent=2), encoding="utf-8")
+
     manifest = {
         "dataset_path": str(csv_path),
         "cleaning_report": clean_report,

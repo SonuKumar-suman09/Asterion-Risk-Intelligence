@@ -71,6 +71,29 @@ def _curve_points(
     ]
 
 
+def _compute_ece(
+    y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 8
+) -> float:
+    """Compute Expected Calibration Error (weighted |acc - conf| across uniform bins)."""
+    prob_clipped = np.clip(np.asarray(y_prob, dtype=float), 1e-7, 1.0 - 1e-7)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    total = len(y_true)
+    if total == 0:
+        return 0.0
+    ece = 0.0
+    for i in range(n_bins):
+        if i == n_bins - 1:
+            mask = (prob_clipped >= edges[i]) & (prob_clipped <= edges[i + 1])
+        else:
+            mask = (prob_clipped >= edges[i]) & (prob_clipped < edges[i + 1])
+        cnt = int(mask.sum())
+        if cnt > 0:
+            acc = float(y_true[mask].mean())
+            conf = float(prob_clipped[mask].mean())
+            ece += (cnt / total) * abs(acc - conf)
+    return round(float(ece), 4)
+
+
 def compute_calibration_report(
     *,
     y_true: np.ndarray,
@@ -96,6 +119,7 @@ def compute_calibration_report(
         summary["methods"][name] = {
             "brier_score": round(float(brier_score_loss(y_arr, probs)), 4),
             "log_loss": round(float(log_loss(y_arr, probs)), 4),
+            "ece": _compute_ece(y_arr, probs, n_bins=n_bins),
             "curve": _curve_points(y_arr, probs, n_bins=n_bins),
         }
     return summary

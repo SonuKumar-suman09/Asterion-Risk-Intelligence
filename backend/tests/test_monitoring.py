@@ -116,10 +116,13 @@ def test_monitoring_overview_drift_and_verified_performance(
     assert ov_verified["verified_outcome_count"] == 5
     assert ov_verified["live_performance"] is not None
     assert ov_verified["live_performance"]["roc_auc"] is not None
+    assert "person_home_ownership" in ov_verified["fairness_summary"]
+    assert any(row["tpr"] is not None for row in ov_verified["fairness_evaluation"])
 
     drift = client.get("/api/v1/monitoring/drift", headers=headers).json()
     assert drift["current_sample_count"] == 6
     assert drift["sample_size_warning"] is not None
+    assert drift["prediction_drift_psi"] is not None
     assert len(drift["features"]) > 0
     assert drift["overall_psi"] is not None
 

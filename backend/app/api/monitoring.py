@@ -45,6 +45,7 @@ def get_monitoring_overview(
         live_performance_status=data["live_performance_status"],
         live_performance=data["live_performance"],
         fairness_evaluation=data["fairness_evaluation"],
+        fairness_summary=data["fairness_summary"],
     )
 
 
