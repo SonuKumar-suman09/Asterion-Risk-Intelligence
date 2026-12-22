@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Download, FilterX } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -34,9 +34,13 @@ export function PortfolioAnalyticsPage() {
     queryFn: () => datasetService.list(),
   });
 
+  const invalidDates = Boolean(dateFrom && dateTo && dateFrom > dateTo);
+  const hasFilters = Boolean(dateFrom || dateTo || riskCategory || datasetId);
+
   const portfolioQuery = useQuery({
     queryKey: ["analytics-portfolio", filters],
     queryFn: () => analyticsService.getPortfolio(filters),
+    enabled: !invalidDates,
   });
 
   const data = portfolioQuery.data;
@@ -112,10 +116,34 @@ export function PortfolioAnalyticsPage() {
               ))}
             </select>
           </div>
+          {hasFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+                setRiskCategory("");
+                setDatasetId("");
+              }}
+            >
+              <FilterX className="h-4 w-4" />
+              Clear Filters
+            </Button>
+          )}
+          {data && !invalidDates && (
+            <span className="ml-auto text-xs text-asterion-muted">
+              {data.total_records.toLocaleString()} records in segment
+            </span>
+          )}
         </CardContent>
       </Card>
 
-      {portfolioQuery.isLoading ? (
+      {invalidDates ? (
+        <p className="text-xs text-rose-400">
+          Invalid date range: &ldquo;From Date&rdquo; cannot be later than &ldquo;To Date&rdquo;.
+        </p>
+      ) : portfolioQuery.isLoading ? (
         <LoadingState label="Aggregating portfolio analytics..." />
       ) : !data || data.total_records === 0 ? (
         <EmptyState
