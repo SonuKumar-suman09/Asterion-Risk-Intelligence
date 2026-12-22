@@ -8,7 +8,11 @@ export interface AnalyticsFilterParams {
   date_from?: string;
   date_to?: string;
   risk_category?: string;
+  loan_intent?: string;
+  home_ownership?: string;
   dataset_id?: string;
+  page?: number;
+  page_size?: number;
 }
 
 function buildQueryString(filters?: AnalyticsFilterParams): string {
@@ -16,7 +20,11 @@ function buildQueryString(filters?: AnalyticsFilterParams): string {
   if (filters?.date_from) params.set("date_from", filters.date_from);
   if (filters?.date_to) params.set("date_to", filters.date_to);
   if (filters?.risk_category) params.set("risk_category", filters.risk_category);
+  if (filters?.loan_intent) params.set("loan_intent", filters.loan_intent);
+  if (filters?.home_ownership) params.set("home_ownership", filters.home_ownership);
   if (filters?.dataset_id) params.set("dataset_id", filters.dataset_id);
+  if (filters?.page) params.set("page", String(filters.page));
+  if (filters?.page_size) params.set("page_size", String(filters.page_size));
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

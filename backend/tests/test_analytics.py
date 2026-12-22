@@ -101,3 +101,51 @@ def test_overview_portfolio_and_csv_export(
     assert "text/csv" in csv_res.headers["content-type"]
     lines = csv_res.text.strip().splitlines()
     assert len(lines) == 4  # header + 3 predictions
+
+    # Stage 2: filter validation, pagination, and active model metadata
+    bad_dates = client.get(
+        "/api/v1/analytics/overview?date_from=2026-12-10&date_to=2026-12-01",
+        headers=headers,
+    )
+    assert bad_dates.status_code == 422
+
+    bad_tier = client.get(
+        "/api/v1/analytics/overview?risk_category=extreme",
+        headers=headers,
+    )
+    assert bad_tier.status_code == 422
+
+    page1 = client.get(
+        "/api/v1/analytics/overview?page=1&page_size=2", headers=headers
+    ).json()
+    page2 = client.get(
+        "/api/v1/analytics/overview?page=2&page_size=2", headers=headers
+    ).json()
+    assert page1["recent_total"] == 3
+    assert len(page1["recent_predictions"]) == 2
+    assert len(page2["recent_predictions"]) == 1
+    assert page1["active_model"]["evaluation_split"] == "test"
+    assert page1["active_model"]["evaluated_at"] is not None
+    assert page1["active_model"]["evaluation_dataset"] is not None
+
+
+def test_monthly_trends_zero_fills_gaps_without_fabricating_single_month() -> None:
+    """Intermediate zero-count months are filled only when >= 2 months exist."""
+    from datetime import datetime, timezone
+    from app.services.analytics_service import _build_monthly_trends_from_rows
+
+    single = _build_monthly_trends_from_rows(
+        [(datetime(2026, 12, 5, tzinfo=timezone.utc), 0.25, "medium")]
+    )
+    assert len(single) == 1
+    assert single[0]["month"] == "2026-12"
+
+    multi = _build_monthly_trends_from_rows(
+        [
+            (datetime(2026, 10, 5, tzinfo=timezone.utc), 0.10, "low"),
+            (datetime(2026, 12, 5, tzinfo=timezone.utc), 0.70, "high"),
+        ]
+    )
+    assert [m["month"] for m in multi] == ["2026-10", "2026-11", "2026-12"]
+    assert multi[1]["count"] == 0
+    assert multi[1]["avg_probability"] == 0.0

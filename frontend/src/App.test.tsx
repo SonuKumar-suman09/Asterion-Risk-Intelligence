@@ -41,6 +41,7 @@ describe("ASTERION Phase 2 Auth & Protected Routes", () => {
     });
     vi.spyOn(analyticsService, "getOverview").mockResolvedValue({
       total_applications: 0,
+      total_dataset_applications: 0,
       high_risk_count: 0,
       medium_risk_count: 0,
       low_risk_count: 0,
@@ -49,8 +50,17 @@ describe("ASTERION Phase 2 Auth & Protected Routes", () => {
       verified_default_rate: null,
       risk_distribution: [],
       monthly_trends: [],
+      probability_distribution: [],
+      loan_purpose_analysis: [],
+      home_ownership_analysis: [],
+      income_vs_loan_scatter: [],
+      available_loan_intents: [],
+      available_home_ownerships: [],
       active_model: null,
       recent_predictions: [],
+      recent_total: 0,
+      recent_page: 1,
+      recent_page_size: 10,
     });
 
     const queryClient = new QueryClient();

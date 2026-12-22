@@ -27,6 +27,18 @@ class ActiveModelSummary(BaseModel):
     pr_auc: float | None = None
     f1_score: float | None = None
     brier_score: float | None = None
+    ece: float | None = None
+    evaluation_split: str | None = None
+    evaluated_at: datetime | None = None
+    evaluation_dataset: str | None = None
+
+
+class ScatterPoint(BaseModel):
+    person_income: float
+    loan_amnt: float
+    default_probability: float
+    risk_category: str
+    loan_grade: str | None = None
 
 
 class RecentPredictionItem(BaseModel):
@@ -42,6 +54,7 @@ class RecentPredictionItem(BaseModel):
 
 class OverviewAnalyticsResponse(BaseModel):
     total_applications: int
+    total_dataset_applications: int = 0
     high_risk_count: int
     medium_risk_count: int
     low_risk_count: int
@@ -50,8 +63,17 @@ class OverviewAnalyticsResponse(BaseModel):
     verified_default_rate: float | None
     risk_distribution: list[RiskBucket]
     monthly_trends: list[MonthlyTrendPoint]
+    probability_distribution: list[HistogramBin] = []
+    loan_purpose_analysis: list[CategoryBreakdownItem] = []
+    home_ownership_analysis: list[CategoryBreakdownItem] = []
+    income_vs_loan_scatter: list[ScatterPoint] = []
+    available_loan_intents: list[str] = []
+    available_home_ownerships: list[str] = []
     active_model: ActiveModelSummary | None
     recent_predictions: list[RecentPredictionItem]
+    recent_total: int = 0
+    recent_page: int = 1
+    recent_page_size: int = 10
 
 
 class HistogramBin(BaseModel):
