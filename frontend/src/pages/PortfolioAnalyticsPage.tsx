@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Download, FilterX } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { ChartTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, LoadingState } from "@/components/ui/StateViews";
 import { analyticsService } from "@/services/analyticsService";
 import { datasetService } from "@/services/datasetService";
@@ -34,9 +35,13 @@ export function PortfolioAnalyticsPage() {
     queryFn: () => datasetService.list(),
   });
 
+  const invalidDates = Boolean(dateFrom && dateTo && dateFrom > dateTo);
+  const hasFilters = Boolean(dateFrom || dateTo || riskCategory || datasetId);
+
   const portfolioQuery = useQuery({
     queryKey: ["analytics-portfolio", filters],
     queryFn: () => analyticsService.getPortfolio(filters),
+    enabled: !invalidDates,
   });
 
   const data = portfolioQuery.data;
@@ -112,10 +117,34 @@ export function PortfolioAnalyticsPage() {
               ))}
             </select>
           </div>
+          {hasFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+                setRiskCategory("");
+                setDatasetId("");
+              }}
+            >
+              <FilterX className="h-4 w-4" />
+              Clear Filters
+            </Button>
+          )}
+          {data && !invalidDates && (
+            <span className="ml-auto text-xs text-asterion-muted">
+              {data.total_records.toLocaleString()} records in segment
+            </span>
+          )}
         </CardContent>
       </Card>
 
-      {portfolioQuery.isLoading ? (
+      {invalidDates ? (
+        <p className="text-xs text-rose-400">
+          Invalid date range: &ldquo;From Date&rdquo; cannot be later than &ldquo;To Date&rdquo;.
+        </p>
+      ) : portfolioQuery.isLoading ? (
         <LoadingState label="Aggregating portfolio analytics..." />
       ) : !data || data.total_records === 0 ? (
         <EmptyState
@@ -138,11 +167,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#38BDF8" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -163,11 +190,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#14B8A6" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -188,11 +213,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="label" stroke="#94A3B8" fontSize={10} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#F59E0B" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -213,11 +236,9 @@ export function PortfolioAnalyticsPage() {
                     <XAxis dataKey="category" stroke="#94A3B8" fontSize={11} />
                     <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="count" fill="#14B8A6" radius={[4, 4, 0, 0]} />
                   </BarChart>

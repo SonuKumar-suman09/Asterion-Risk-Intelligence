@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { ChartTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, LoadingState } from "@/components/ui/StateViews";
 import { explanationService } from "@/services/explanationService";
 import { predictionService } from "@/services/predictionService";
@@ -92,11 +93,9 @@ export function ExplainableAIPage() {
                       width={110}
                     />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="mean_abs_shap" fill="#14B8A6" radius={[0, 4, 4, 0]} />
                   </BarChart>
@@ -186,11 +185,9 @@ export function ExplainableAIPage() {
                       width={110}
                     />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#1E293B",
-                        color: "#F8FAFC",
-                      }}
+                      content={<ChartTooltip />}
+                      wrapperStyle={{ zIndex: 40, pointerEvents: "none" }}
+                      allowEscapeViewBox={{ x: false, y: false }}
                     />
                     <Bar dataKey="shap_value" radius={[0, 4, 4, 0]}>
                       {localQuery.data.contributions.slice(0, 12).map((item) => (
