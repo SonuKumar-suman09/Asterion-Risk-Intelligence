@@ -58,6 +58,7 @@ def test_training_pipeline_and_model_registry_api(
         cal = entry["calibration_report"]
         assert cal["selected_method"] in ("sigmoid", "isotonic")
         assert set(cal["methods"].keys()) == {"uncalibrated", "sigmoid", "isotonic"}
+        assert "ece" in cal["methods"]["sigmoid"]
         assert len(cal["methods"]["sigmoid"]["curve"]) > 0
 
     # Point registry service to tmp manifest for isolated API test

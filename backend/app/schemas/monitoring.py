@@ -29,9 +29,13 @@ class FairnessGroupMetric(BaseModel):
     attribute: str
     group: str
     count: int
+    low_sample_warning: bool = False
     avg_predicted_probability: float
     high_risk_rate: float
     verified_default_rate: float | None
+    tpr: float | None = None
+    fpr: float | None = None
+    fnr: float | None = None
 
 
 class MonitoringOverviewResponse(BaseModel):
@@ -44,9 +48,11 @@ class MonitoringOverviewResponse(BaseModel):
     live_performance_status: str
     live_performance: LivePerformanceMetrics | None
     fairness_evaluation: list[FairnessGroupMetric]
+    fairness_summary: dict[str, Any] = {}
     fairness_note: str = (
         "Fairness evaluation uses non-protected, legally appropriate lending "
-        "attributes (home ownership and loan intent) to monitor disparate risk-tier rates."
+        "attributes (home ownership and loan intent) to monitor disparate risk-tier rates. "
+        "Fairness metrics alone do not establish legal compliance."
     )
 
 
@@ -67,6 +73,8 @@ class DriftResponse(BaseModel):
     sample_size_warning: str | None = None
     overall_psi: float | None
     overall_status: str
+    prediction_drift_psi: float | None = None
+    prediction_drift_status: str = "unavailable"
     features: list[FeatureDriftItem]
 
 

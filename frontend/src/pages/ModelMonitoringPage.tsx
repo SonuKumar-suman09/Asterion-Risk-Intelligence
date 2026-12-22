@@ -290,7 +290,8 @@ export function ModelMonitoringPage() {
                     <thead>
                       <tr className="border-b border-asterion-border text-asterion-muted">
                         <th className="pb-2 font-medium">Method</th>
-                        <th className="pb-2 font-medium">Brier Score (lower better)</th>
+                        <th className="pb-2 font-medium">Brier Score</th>
+                        <th className="pb-2 font-medium">ECE</th>
                         <th className="pb-2 font-medium">Log Loss</th>
                       </tr>
                     </thead>
@@ -311,6 +312,9 @@ export function ModelMonitoringPage() {
                               </td>
                               <td className="py-2.5 font-mono text-asterion-text">
                                 {stats.brier_score.toFixed(4)}
+                              </td>
+                              <td className="py-2.5 font-mono text-asterion-text">
+                                {stats.ece !== undefined ? stats.ece.toFixed(4) : "—"}
                               </td>
                               <td className="py-2.5 font-mono text-asterion-muted">
                                 {stats.log_loss.toFixed(4)}
@@ -516,11 +520,23 @@ export function ModelMonitoringPage() {
                   </p>
                 )}
               </div>
-              {drift?.overall_psi !== null && drift?.overall_psi !== undefined && (
-                <Badge tone={DRIFT_TONE[drift.overall_status] ?? "neutral"}>
-                  Mean PSI: {drift.overall_psi} ({drift.overall_status})
-                </Badge>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {drift?.overall_psi !== null && drift?.overall_psi !== undefined && (
+                  <Badge tone={DRIFT_TONE[drift.overall_status] ?? "neutral"}>
+                    Feature PSI: {drift.overall_psi} ({drift.overall_status})
+                  </Badge>
+                )}
+                {drift?.prediction_drift_psi !== null &&
+                  drift?.prediction_drift_psi !== undefined && (
+                    <Badge
+                      tone={
+                        DRIFT_TONE[drift.prediction_drift_status ?? ""] ?? "neutral"
+                      }
+                    >
+                      Prediction Drift PSI: {drift.prediction_drift_psi}
+                    </Badge>
+                  )}
+              </div>
             </CardHeader>
             <CardContent>
               {drift?.sample_size_warning && (
@@ -673,7 +689,9 @@ export function ModelMonitoringPage() {
                       <th className="pb-2 font-medium">Count</th>
                       <th className="pb-2 font-medium">Avg Pred Prob</th>
                       <th className="pb-2 font-medium">High-Risk Rate</th>
-                      <th className="pb-2 font-medium">Verified Default Rate</th>
+                      <th className="pb-2 font-medium">Verified Default</th>
+                      <th className="pb-2 font-medium">TPR (Equal Opp.)</th>
+                      <th className="pb-2 font-medium">FPR / FNR</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-asterion-border">
@@ -684,6 +702,11 @@ export function ModelMonitoringPage() {
                         </td>
                         <td className="py-2 font-medium text-asterion-text">
                           {row.group}
+                          {row.low_sample_warning && (
+                            <span className="ml-1.5 text-[10px] text-amber-400">
+                              (n&lt;10)
+                            </span>
+                          )}
                         </td>
                         <td className="py-2 text-asterion-text">{row.count}</td>
                         <td className="py-2 font-mono text-asterion-text">
@@ -695,6 +718,20 @@ export function ModelMonitoringPage() {
                         <td className="py-2 font-mono text-asterion-muted">
                           {row.verified_default_rate !== null
                             ? `${(row.verified_default_rate * 100).toFixed(2)}%`
+                            : "N/A"}
+                        </td>
+                        <td className="py-2 font-mono text-asterion-text">
+                          {row.tpr !== null && row.tpr !== undefined
+                            ? `${(row.tpr * 100).toFixed(1)}%`
+                            : "N/A"}
+                        </td>
+                        <td className="py-2 font-mono text-asterion-muted">
+                          {row.fpr !== null && row.fpr !== undefined
+                            ? `${(row.fpr * 100).toFixed(1)}%`
+                            : "N/A"}{" "}
+                          /{" "}
+                          {row.fnr !== null && row.fnr !== undefined
+                            ? `${(row.fnr * 100).toFixed(1)}%`
                             : "N/A"}
                         </td>
                       </tr>

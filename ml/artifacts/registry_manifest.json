@@ -25,7 +25,7 @@
       "model_name": "logistic_regression",
       "version": "v1.0.0",
       "artifact_path": "ml\\artifacts\\logistic_regression_v1.0.0.joblib",
-      "artifact_sha256": "f4296e58a00b075fe13e51d57bbc698326dd1e4f9c2ecdd4b2cb152f50f0ed43",
+      "artifact_sha256": "9393a82abc9d58048cc07e444d5faff76d1dab280381fa192b01707d7a9958f1",
       "hyperparameters": {
         "C": 5.0
       },
@@ -96,7 +96,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T19:23:52.440520+00:00",
+      "trained_at": "2026-12-22T05:03:05.070884+00:00",
       "is_active": true,
       "test_metrics": {
         "accuracy": 0.84,
@@ -120,6 +120,7 @@
           "uncalibrated": {
             "brier_score": 0.1725,
             "log_loss": 0.5262,
+            "ece": 0.2152,
             "curve": [
               {
                 "mean_predicted": 0.091,
@@ -158,6 +159,7 @@
           "sigmoid": {
             "brier_score": 0.1181,
             "log_loss": 0.3819,
+            "ece": 0.0086,
             "curve": [
               {
                 "mean_predicted": 0.0648,
@@ -196,6 +198,7 @@
           "isotonic": {
             "brier_score": 0.1196,
             "log_loss": 0.3935,
+            "ece": 0.0165,
             "curve": [
               {
                 "mean_predicted": 0.0681,
@@ -238,7 +241,7 @@
       "model_name": "random_forest",
       "version": "v1.0.0",
       "artifact_path": "ml\\artifacts\\random_forest_v1.0.0.joblib",
-      "artifact_sha256": "a47e8ea53b098a5ca26b2b322ecf9d618da8410c6fbf9708571f2b97595701a5",
+      "artifact_sha256": "71858edff980a21bc3a842928ac3ccca25aef86d84105b90402d549374f6b651",
       "hyperparameters": {
         "max_depth": 10,
         "min_samples_leaf": 5,
@@ -311,7 +314,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T19:23:52.440520+00:00",
+      "trained_at": "2026-12-22T05:03:05.070884+00:00",
       "is_active": false,
       "test_metrics": {
         "accuracy": 0.8328,
@@ -335,6 +338,7 @@
           "uncalibrated": {
             "brier_score": 0.1539,
             "log_loss": 0.4774,
+            "ece": 0.1645,
             "curve": [
               {
                 "mean_predicted": 0.0863,
@@ -373,6 +377,7 @@
           "sigmoid": {
             "brier_score": 0.1233,
             "log_loss": 0.3955,
+            "ece": 0.0121,
             "curve": [
               {
                 "mean_predicted": 0.065,
@@ -411,6 +416,7 @@
           "isotonic": {
             "brier_score": 0.1233,
             "log_loss": 0.4018,
+            "ece": 0.0118,
             "curve": [
               {
                 "mean_predicted": 0.0658,
@@ -453,7 +459,7 @@
       "model_name": "xgboost",
       "version": "v1.0.0",
       "artifact_path": "ml\\artifacts\\xgboost_v1.0.0.joblib",
-      "artifact_sha256": "5412d492803cda4cdcc8e5c40506c8cbb9499364dcdf6180cbd03aadf32269ad",
+      "artifact_sha256": "f43c950436260574993526d325aab32fa085477fb3df9489fd8d875e9d4a6303",
       "hyperparameters": {
         "learning_rate": 0.03,
         "max_depth": 3,
@@ -526,7 +532,7 @@
           "cb_person_default_on_file_Y"
         ]
       },
-      "trained_at": "2026-12-21T19:23:52.440520+00:00",
+      "trained_at": "2026-12-22T05:03:05.070884+00:00",
       "is_active": false,
       "test_metrics": {
         "accuracy": 0.83,
@@ -550,6 +556,7 @@
           "uncalibrated": {
             "brier_score": 0.1753,
             "log_loss": 0.5297,
+            "ece": 0.2145,
             "curve": [
               {
                 "mean_predicted": 0.0926,
@@ -588,6 +595,7 @@
           "sigmoid": {
             "brier_score": 0.1224,
             "log_loss": 0.3932,
+            "ece": 0.0127,
             "curve": [
               {
                 "mean_predicted": 0.0641,
@@ -626,6 +634,7 @@
           "isotonic": {
             "brier_score": 0.1231,
             "log_loss": 0.4018,
+            "ece": 0.016,
             "curve": [
               {
                 "mean_predicted": 0.0632,

@@ -14,6 +14,7 @@ export interface ModelMetric {
 export interface CalibrationMethodStats {
   brier_score: number;
   log_loss: number;
+  ece?: number;
   curve: Array<{ mean_predicted: number; fraction_positive: number }>;
 }
 
@@ -52,9 +53,13 @@ export interface FairnessGroupMetric {
   attribute: string;
   group: string;
   count: number;
+  low_sample_warning?: boolean;
   avg_predicted_probability: number;
   high_risk_rate: number;
   verified_default_rate: number | null;
+  tpr?: number | null;
+  fpr?: number | null;
+  fnr?: number | null;
 }
 
 export interface MonitoringOverview {
@@ -67,6 +72,10 @@ export interface MonitoringOverview {
   live_performance_status: string;
   live_performance: LivePerformanceMetrics | null;
   fairness_evaluation: FairnessGroupMetric[];
+  fairness_summary?: Record<
+    string,
+    { demographic_parity_gap: number | null; equal_opportunity_gap: number | null }
+  >;
   fairness_note: string;
 }
 
@@ -87,6 +96,8 @@ export interface DriftResponse {
   sample_size_warning?: string | null;
   overall_psi: number | null;
   overall_status: string;
+  prediction_drift_psi?: number | null;
+  prediction_drift_status?: string;
   features: FeatureDriftItem[];
 }
 

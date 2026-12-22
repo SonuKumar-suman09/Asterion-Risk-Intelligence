@@ -132,11 +132,14 @@ def compute_monitoring_overview(
 
     # Responsible fairness evaluation across non-protected lending attributes
     fairness_rows: list[dict[str, Any]] = []
+    fairness_summary: dict[str, Any] = {}
     for attr in ("person_home_ownership", "loan_intent"):
         groups: dict[str, list[Prediction]] = defaultdict(list)
         for p in preds:
             val = str(p.input_features.get(attr, "Unknown"))
             groups[val].append(p)
+        high_rates: list[float] = []
+        tpr_vals: list[float] = []
         for grp, items in sorted(groups.items(), key=lambda kv: len(kv[1]), reverse=True):
             n = len(items)
             avg_p = sum(i.default_probability for i in items) / n
@@ -147,16 +150,51 @@ def compute_monitoring_overview(
                 if ver
                 else None
             )
+            tpr_val: float | None = None
+            fpr_val: float | None = None
+            fnr_val: float | None = None
+            if ver:
+                positives = [i for i in ver if i.actual_default is True]
+                negatives = [i for i in ver if i.actual_default is False]
+                if positives:
+                    tp = sum(1 for i in positives if i.default_probability >= 0.5)
+                    fn = len(positives) - tp
+                    tpr_val = round(tp / len(positives), 4)
+                    fnr_val = round(fn / len(positives), 4)
+                    tpr_vals.append(tpr_val)
+                if negatives:
+                    fp = sum(1 for i in negatives if i.default_probability >= 0.5)
+                    fpr_val = round(fp / len(negatives), 4)
+
+            if n >= 5:
+                high_rates.append(high_rate)
+
             fairness_rows.append(
                 {
                     "attribute": attr,
                     "group": grp,
                     "count": n,
+                    "low_sample_warning": n < 10,
                     "avg_predicted_probability": round(avg_p, 4),
                     "high_risk_rate": round(high_rate, 4),
                     "verified_default_rate": ver_rate,
+                    "tpr": tpr_val,
+                    "fpr": fpr_val,
+                    "fnr": fnr_val,
                 }
             )
+        fairness_summary[attr] = {
+            "demographic_parity_gap": (
+                round(max(high_rates) - min(high_rates), 4)
+                if len(high_rates) >= 2
+                else None
+            ),
+            "equal_opportunity_gap": (
+                round(max(tpr_vals) - min(tpr_vals), 4)
+                if len(tpr_vals) >= 2
+                else None
+            ),
+        }
 
     return {
         "monitoring_timestamp": datetime.now(timezone.utc),
@@ -168,6 +206,7 @@ def compute_monitoring_overview(
         "live_performance_status": live_status,
         "live_performance": live_perf,
         "fairness_evaluation": fairness_rows,
+        "fairness_summary": fairness_summary,
     }
 
 
@@ -256,6 +295,18 @@ def compute_feature_drift(
         _classify_psi(overall_psi) if overall_psi is not None else "unavailable"
     )
 
+    # Prediction Drift PSI (output probability distribution vs validation reference)
+    pred_drift_psi: float | None = None
+    pred_drift_status = "unavailable"
+    ref_score_bins = ref_stats.get("prediction_score_bins")
+    if ref_score_bins and preds:
+        score_edges = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0001]
+        cur_probs = [p.default_probability for p in preds]
+        cur_counts, _ = np.histogram(cur_probs, bins=score_edges)
+        cur_props = cur_counts / max(cur_counts.sum(), 1)
+        pred_drift_psi = compute_psi(ref_score_bins, cur_props)
+        pred_drift_status = _classify_psi(pred_drift_psi)
+
     return {
         "monitoring_timestamp": now,
         "reference_dataset_version": "credit_risk_v1",
@@ -269,6 +320,8 @@ def compute_feature_drift(
         ),
         "overall_psi": overall_psi,
         "overall_status": overall_status,
+        "prediction_drift_psi": pred_drift_psi,
+        "prediction_drift_status": pred_drift_status,
         "features": features_out,
     }
 
