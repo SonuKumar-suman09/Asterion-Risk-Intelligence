@@ -50,6 +50,18 @@ export function ModelMonitoringPage() {
       }),
   });
 
+  const snapshotsQuery = useQuery({
+    queryKey: ["monitoring-snapshots"],
+    queryFn: () => monitoringService.listSnapshots(),
+  });
+
+  const captureSnapshotMutation = useMutation({
+    mutationFn: () => monitoringService.captureSnapshot(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["monitoring-snapshots"] });
+    },
+  });
+
   const activateMutation = useMutation({
     mutationFn: (modelId: string) => monitoringService.activateModel(modelId),
     onSuccess: () => {
@@ -511,6 +523,11 @@ export function ModelMonitoringPage() {
               )}
             </CardHeader>
             <CardContent>
+              {drift?.sample_size_warning && (
+                <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  {drift.sample_size_warning}
+                </div>
+              )}
               {!drift?.features.length ? (
                 <p className="text-xs text-asterion-muted">
                   Score applications in Credit Assessment to measure feature distribution drift against the training reference.
@@ -550,6 +567,80 @@ export function ModelMonitoringPage() {
                             <Badge tone={DRIFT_TONE[f.status] ?? "neutral"}>
                               {f.status.replace("_", " ").toUpperCase()}
                             </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Historical Drift Snapshots */}
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-asterion-text">
+                  Historical Drift Snapshots
+                </h2>
+                <p className="text-xs text-asterion-muted">
+                  Track feature drift (PSI) separately from verified-outcome performance over time.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={captureSnapshotMutation.isPending}
+                onClick={() => captureSnapshotMutation.mutate()}
+              >
+                {captureSnapshotMutation.isPending
+                  ? "Capturing..."
+                  : "Capture Snapshot"}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {!snapshotsQuery.data?.length ? (
+                <p className="text-xs text-asterion-muted">
+                  No historical snapshots recorded yet. Click Capture Snapshot to log current drift and verified performance.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-asterion-border text-asterion-muted">
+                        <th className="pb-2 font-medium">Recorded At</th>
+                        <th className="pb-2 font-medium">Ref Version</th>
+                        <th className="pb-2 font-medium">Sample Size</th>
+                        <th className="pb-2 font-medium">Overall PSI</th>
+                        <th className="pb-2 font-medium">Drift Status</th>
+                        <th className="pb-2 font-medium">Verified ROC-AUC</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-asterion-border">
+                      {snapshotsQuery.data.map((s) => (
+                        <tr key={s.id}>
+                          <td className="py-2 text-asterion-muted">
+                            {new Date(s.recorded_at).toLocaleString()}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {s.reference_dataset_version}
+                          </td>
+                          <td className="py-2 text-asterion-text">
+                            {s.current_sample_count}
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {s.overall_psi !== null ? s.overall_psi.toFixed(4) : "—"}
+                          </td>
+                          <td className="py-2">
+                            <Badge tone={DRIFT_TONE[s.overall_status] ?? "neutral"}>
+                              {s.overall_status}
+                            </Badge>
+                          </td>
+                          <td className="py-2 font-mono text-asterion-text">
+                            {s.verified_roc_auc !== null
+                              ? `${s.verified_roc_auc} (${s.verified_outcome_count} labels)`
+                              : "Awaiting labels"}
                           </td>
                         </tr>
                       ))}

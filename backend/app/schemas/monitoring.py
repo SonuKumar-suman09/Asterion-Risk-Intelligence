@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.model_registry import ModelVersionResponse
 
@@ -60,11 +61,30 @@ class FeatureDriftItem(BaseModel):
 
 class DriftResponse(BaseModel):
     monitoring_timestamp: datetime
+    reference_dataset_version: str = "credit_risk_v1"
+    reference_row_count: int
+    current_sample_count: int
+    sample_size_warning: str | None = None
+    overall_psi: float | None
+    overall_status: str
+    features: list[FeatureDriftItem]
+
+
+class MonitoringSnapshotResponse(BaseModel):
+    """Historical drift and verified-outcome monitoring snapshot."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    reference_dataset_version: str
     reference_row_count: int
     current_sample_count: int
     overall_psi: float | None
     overall_status: str
-    features: list[FeatureDriftItem]
+    verified_outcome_count: int
+    verified_roc_auc: float | None
+    feature_psi_summary: dict[str, Any]
+    recorded_at: datetime
 
 
 class CostOptimizationRequest(BaseModel):

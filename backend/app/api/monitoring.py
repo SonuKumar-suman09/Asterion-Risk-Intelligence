@@ -1,6 +1,6 @@
 """Model Monitoring & Drift REST API endpoints."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -12,11 +12,14 @@ from app.schemas.monitoring import (
     CostOptimizationResponse,
     DriftResponse,
     MonitoringOverviewResponse,
+    MonitoringSnapshotResponse,
 )
 from app.services.monitoring_service import (
+    capture_monitoring_snapshot,
     compute_cost_optimization,
     compute_feature_drift,
     compute_monitoring_overview,
+    list_monitoring_snapshots,
 )
 
 router = APIRouter(prefix="/monitoring", tags=["Model Monitoring"])
@@ -69,3 +72,27 @@ def optimize_decision_threshold(
         cost_fn_inr=payload.cost_fn_inr,
     )
     return CostOptimizationResponse(**data)
+
+
+@router.post(
+    "/snapshots",
+    response_model=MonitoringSnapshotResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_monitoring_snapshot(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MonitoringSnapshotResponse:
+    """Capture a historical drift and verified-outcome monitoring snapshot."""
+    snap = capture_monitoring_snapshot(db, user=current_user)
+    return MonitoringSnapshotResponse.model_validate(snap)
+
+
+@router.get("/snapshots", response_model=list[MonitoringSnapshotResponse])
+def get_monitoring_snapshots(
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[MonitoringSnapshotResponse]:
+    """List historical drift snapshots ordered chronologically."""
+    snaps = list_monitoring_snapshots(db)
+    return [MonitoringSnapshotResponse.model_validate(s) for s in snaps]

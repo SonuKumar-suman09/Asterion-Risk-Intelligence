@@ -81,11 +81,25 @@ export interface FeatureDriftItem {
 
 export interface DriftResponse {
   monitoring_timestamp: string;
+  reference_dataset_version?: string;
+  reference_row_count: number;
+  current_sample_count: number;
+  sample_size_warning?: string | null;
+  overall_psi: number | null;
+  overall_status: string;
+  features: FeatureDriftItem[];
+}
+
+export interface MonitoringSnapshot {
+  id: string;
+  reference_dataset_version: string;
   reference_row_count: number;
   current_sample_count: number;
   overall_psi: number | null;
   overall_status: string;
-  features: FeatureDriftItem[];
+  verified_outcome_count: number;
+  verified_roc_auc: number | null;
+  recorded_at: string;
 }
 
 export interface ThresholdEvaluationPoint {

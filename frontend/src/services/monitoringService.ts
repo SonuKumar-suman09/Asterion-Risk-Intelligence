@@ -4,6 +4,7 @@ import type {
   DriftResponse,
   ModelVersion,
   MonitoringOverview,
+  MonitoringSnapshot,
 } from "@/types/monitoring";
 
 export const monitoringService = {
@@ -26,5 +27,15 @@ export const monitoringService = {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  },
+
+  captureSnapshot() {
+    return apiRequest<MonitoringSnapshot>("/monitoring/snapshots", {
+      method: "POST",
+    });
+  },
+
+  listSnapshots() {
+    return apiRequest<MonitoringSnapshot[]>("/monitoring/snapshots");
   },
 };
