@@ -48,14 +48,7 @@ def load_credit_risk_csv(csv_path: str | Path) -> pd.DataFrame:
 def clean_credit_risk_dataframe(
     df: pd.DataFrame, *, drop_duplicates: bool = True
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Apply documented domain cleaning rules before train/val/test splitting.
-
-    Decisions:
-    1. Exact duplicate rows are removed to prevent train/test memorization leakage.
-    2. Impossible ages (> 100 or < 18) and employment lengths (> 60) are set to NaN
-       for median imputation inside the training-only preprocessor, or filtered if target is invalid.
-    3. Rows with missing target (`loan_status`) are dropped.
-    """
+    """Drop invalid targets/duplicates and nullify out-of-range age or employment entries."""
     cleaned = df.copy()
     report: dict[str, Any] = {"initial_rows": int(len(cleaned))}
 

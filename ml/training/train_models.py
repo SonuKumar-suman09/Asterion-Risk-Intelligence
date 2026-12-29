@@ -64,7 +64,7 @@ def _calibrate_on_validation(
 
 
 def _compute_reference_stats(X_train: pd.DataFrame) -> dict[str, Any]:
-    """Capture training feature distributions for Phase 12 PSI drift monitoring."""
+    """Capture training feature distributions for PSI drift monitoring."""
     numeric_bins: dict[str, Any] = {}
     for col in NUMERIC_FEATURES:
         series = pd.to_numeric(X_train[col], errors="coerce").dropna()
