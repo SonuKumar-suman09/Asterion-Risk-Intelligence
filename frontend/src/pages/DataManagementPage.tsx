@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSpreadsheet, Trash2, UploadCloud } from "lucide-react";
+import { AlertTriangle, Database, FileSpreadsheet, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -59,6 +59,27 @@ export function DataManagementPage() {
     },
   });
 
+  const sampleMutation = useMutation({
+    mutationFn: () => datasetService.loadSample(),
+    onSuccess: (created) => {
+      setUploadError(null);
+      setUploadSuccess(
+        `Sample Dataset Loaded Successfully — "${created.name}" (${created.row_count} rows).`
+      );
+      setSelectedDatasetId(created.id);
+      void queryClient.invalidateQueries({ queryKey: ["datasets"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics-overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics-portfolio"] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+    },
+    onError: (err) => {
+      setUploadSuccess(null);
+      setUploadError(
+        err instanceof ApiError ? err.message : "Failed to load sample dataset."
+      );
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => datasetService.remove(id),
     onSuccess: (_data, deletedId) => {
@@ -80,13 +101,31 @@ export function DataManagementPage() {
             Upload credit risk CSV files, inspect schema mapping, and review automated data quality reports.
           </p>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setShowSchema((prev) => !prev)}
-        >
-          {showSchema ? "Hide Schema Mapping" : "View Credit Risk Schema"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            onClick={() => sampleMutation.mutate()}
+            disabled={sampleMutation.isPending}
+          >
+            {sampleMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Database className="h-4 w-4" />
+            )}
+            {sampleMutation.isPending
+              ? "Loading Sample Dataset..."
+              : sampleMutation.isSuccess
+                ? "Sample Dataset Loaded Successfully"
+                : "Load Sample Dataset"}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowSchema((prev) => !prev)}
+          >
+            {showSchema ? "Hide Schema Mapping" : "View Credit Risk Schema"}
+          </Button>
+        </div>
       </div>
 
       {showSchema && (
@@ -202,8 +241,28 @@ export function DataManagementPage() {
           </form>
 
           {uploadError && (
-            <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-              {uploadError}
+            <div className="mt-4 flex items-start gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+              <div className="flex-1 space-y-1">
+                <p className="font-semibold text-rose-300">
+                  {uploadError.includes("Invalid Dataset Format") ||
+                  uploadError.includes("schema")
+                    ? "Invalid Dataset Format"
+                    : "Dataset Upload Failed"}
+                </p>
+                <p className="leading-relaxed text-rose-200/90">
+                  {uploadError.replace(/^Invalid Dataset Format:\s*/i, "")}
+                </p>
+                {!showSchema && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSchema(true)}
+                    className="pt-1 font-medium text-asterion-accent hover:underline"
+                  >
+                    Inspect Required Credit Risk Schema
+                  </button>
+                )}
+              </div>
             </div>
           )}
           {uploadSuccess && (
@@ -225,7 +284,23 @@ export function DataManagementPage() {
       ) : !datasetsQuery.data?.length ? (
         <EmptyState
           title="No datasets uploaded yet"
-          description="Upload a credit-risk CSV file above to generate a data quality report, inspect columns, and preview records."
+          description="Load the bundled 120-row credit-risk sample dataset or upload your own CSV file above to generate a data quality report."
+          action={
+            <Button
+              size="sm"
+              onClick={() => sampleMutation.mutate()}
+              disabled={sampleMutation.isPending}
+            >
+              {sampleMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Database className="h-4 w-4" />
+              )}
+              {sampleMutation.isPending
+                ? "Loading Sample Dataset..."
+                : "Load Sample Dataset"}
+            </Button>
+          }
         />
       ) : (
         <div className="space-y-6">

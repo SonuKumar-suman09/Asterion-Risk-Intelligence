@@ -37,4 +37,10 @@ export const datasetService = {
       method: "DELETE",
     });
   },
+
+  loadSample() {
+    return apiRequest<DatasetSummary>("/datasets/sample", {
+      method: "POST",
+    });
+  },
 };

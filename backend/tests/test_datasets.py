@@ -119,3 +119,63 @@ def test_csv_validation_rejects_bad_uploads(client: TestClient) -> None:
     schema_res = client.get("/api/v1/datasets/schema", headers=headers)
     assert schema_res.status_code == 200
     assert len(schema_res.json()) == 12
+
+
+def test_sample_dataset_endpoint_idempotent_and_safe(
+    client: TestClient, tmp_path: Path, monkeypatch
+) -> None:
+    """Verify /datasets/sample requires auth, loads 120 rows, prevents duplicates, and hides paths."""
+    import sys
+    import app.core.seed_demo as seed_mod
+    import app.services.model_registry as reg_svc
+
+    root_dir = Path(__file__).resolve().parents[2]
+    if str(root_dir) not in sys.path:
+        sys.path.insert(0, str(root_dir))
+    from ml.training.train_models import run_training_pipeline
+
+    assert client.post("/api/v1/datasets/sample").status_code == 401
+
+    artifacts_dir = tmp_path / "artifacts"
+    run_training_pipeline(
+        dataset_path=tmp_path / "train.csv",
+        artifacts_dir=artifacts_dir,
+        version="v1.0.0-smp",
+        cv_splits=2,
+        random_state=42,
+    )
+    monkeypatch.setattr(
+        reg_svc, "DEFAULT_MANIFEST_PATH", artifacts_dir / "registry_manifest.json"
+    )
+    monkeypatch.setattr(
+        seed_mod, "DEFAULT_MANIFEST_PATH", artifacts_dir / "registry_manifest.json"
+    )
+    monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
+    get_settings.cache_clear()
+
+    token = _register_and_get_token(client, "sample.tester@asterion.dev")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Missing sample file returns 503 without exposing internal path
+    missing_path = tmp_path / "secret_internal_dir" / "missing.csv"
+    monkeypatch.setattr(seed_mod, "SAMPLE_CSV_PATH", missing_path)
+    res_missing = client.post("/api/v1/datasets/sample", headers=headers)
+    assert res_missing.status_code == 503
+    assert "secret_internal_dir" not in res_missing.json()["detail"]
+
+    # 2. Valid sample load -> 201 Created, 120 rows
+    real_sample = Path(__file__).resolve().parents[2] / "ml" / "data" / "sample_credit_risk.csv"
+    monkeypatch.setattr(seed_mod, "SAMPLE_CSV_PATH", real_sample)
+    first = client.post("/api/v1/datasets/sample", headers=headers)
+    assert first.status_code == 201
+    first_data = first.json()
+    assert first_data["row_count"] == 120
+    assert first_data["column_count"] == 12
+
+    # 3. Repeated click -> 200 OK with same ID and no duplicate dataset row
+    second = client.post("/api/v1/datasets/sample", headers=headers)
+    assert second.status_code == 200
+    assert second.json()["id"] == first_data["id"]
+
+    listed = client.get("/api/v1/datasets", headers=headers).json()
+    assert len(listed) == 1

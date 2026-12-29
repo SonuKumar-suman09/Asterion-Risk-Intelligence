@@ -2,12 +2,13 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.core.seed_demo import seed_sample_portfolio_for_user
 from app.models.entities import Dataset, DatasetColumn, User
 from app.schemas.dataset import (
     DatasetColumnResponse,
@@ -82,6 +83,36 @@ async def upload_dataset(
             "missing_pct": dataset.missing_pct,
         },
     )
+    return DatasetSummaryResponse.model_validate(dataset)
+
+
+@router.post(
+    "/sample",
+    response_model=DatasetSummaryResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def load_sample_dataset(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DatasetSummaryResponse:
+    """Load the bundled 120-row credit-risk sample dataset idempotently and score it."""
+    dataset, already_existed = seed_sample_portfolio_for_user(db, current_user)
+    if already_existed:
+        response.status_code = status.HTTP_200_OK
+    else:
+        record_audit_log(
+            db,
+            action="dataset.sample_load",
+            resource_type="dataset",
+            user_id=current_user.id,
+            resource_id=str(dataset.id),
+            details={
+                "filename": dataset.filename,
+                "row_count": dataset.row_count,
+                "missing_pct": dataset.missing_pct,
+            },
+        )
     return DatasetSummaryResponse.model_validate(dataset)
 
 

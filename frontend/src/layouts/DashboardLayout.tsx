@@ -36,6 +36,28 @@ const NAV_ITEMS = [
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
+const MODEL_DISPLAY_NAMES: Record<string, string> = {
+  logistic_regression: "Logistic Regression",
+  random_forest: "Random Forest",
+  xgboost: "XGBoost",
+};
+
+function formatModelName(name?: string | null): string {
+  if (!name) return "Unknown Model";
+  if (MODEL_DISPLAY_NAMES[name]) return MODEL_DISPLAY_NAMES[name];
+  return name
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatModelVersion(version?: string | null): string {
+  if (!version) return "Version —";
+  const cleaned = version.trim().replace(/^v/i, "");
+  return `Version ${cleaned}`;
+}
+
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -58,7 +80,7 @@ export function DashboardLayout() {
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-asterion-surface border-r border-asterion-border">
-      <div className="flex items-center justify-between px-5 py-5 border-b border-asterion-border">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-asterion-border">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-asterion-accent/15 border border-asterion-accent/40 text-asterion-accent font-bold">
             A
@@ -80,7 +102,7 @@ export function DashboardLayout() {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2.5">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -88,7 +110,7 @@ export function DashboardLayout() {
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                 isActive
                   ? "bg-asterion-accent/15 text-asterion-accent border border-asterion-accent/30"
                   : "text-asterion-muted hover:bg-slate-800/70 hover:text-asterion-text"
@@ -102,25 +124,37 @@ export function DashboardLayout() {
       </nav>
 
       <div className="border-t border-asterion-border p-4">
-        <div className="rounded-lg bg-asterion-bg/80 p-3 border border-asterion-border">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-asterion-text">Active Model</p>
-            {activeModel && (
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+        <div className="rounded-xl border border-asterion-border bg-asterion-bg/80 p-3.5 transition-colors hover:border-emerald-500/40 hover:bg-asterion-bg">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold tracking-wide text-asterion-text">
+              Active Model
+            </p>
+            {activeModel?.model_name && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                ACTIVE
+              </span>
             )}
           </div>
-          {activeModel ? (
-            <div className="mt-1 space-y-0.5">
-              <p className="font-mono text-xs text-asterion-accent truncate">
-                {activeModel.model_name}
+          {activeModel?.model_name ? (
+            <div className="mt-2.5 space-y-1">
+              <p className="truncate text-sm font-semibold text-emerald-400">
+                {formatModelName(activeModel.model_name)}
               </p>
-              <p className="text-[11px] text-asterion-muted">
-                {activeModel.version}
-                {activeRocAuc !== undefined ? ` · AUC ${activeRocAuc}` : ""}
+              <p className="text-xs text-asterion-muted">
+                {formatModelVersion(activeModel.version)}
               </p>
+              {activeRocAuc !== undefined && (
+                <p className="pt-0.5 font-mono text-xs font-medium text-asterion-text">
+                  ROC-AUC:{" "}
+                  <span className="text-emerald-400">
+                    {Number(activeRocAuc).toFixed(4)}
+                  </span>
+                </p>
+              )}
             </div>
           ) : (
-            <p className="mt-0.5 text-xs text-asterion-muted">
+            <p className="mt-1.5 text-xs text-asterion-muted">
               Loading model registry...
             </p>
           )}

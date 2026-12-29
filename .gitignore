@@ -19,6 +19,7 @@ dist/
 .coverage
 htmlcov/
 coverage/
+artifacts/
 
 # Node / Frontend
 node_modules/

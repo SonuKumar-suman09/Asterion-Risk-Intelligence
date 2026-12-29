@@ -97,6 +97,7 @@ export function SettingsPage() {
                 type="email"
                 disabled
                 value={user?.email ?? ""}
+                placeholder="Sonukumarsuman82@gmail.com"
                 className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-bg px-3 py-2 text-sm text-asterion-muted"
               />
             </div>
@@ -113,6 +114,7 @@ export function SettingsPage() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
+                placeholder="Sonu Kumar Suman"
                 className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-surface px-3 py-2 text-sm text-asterion-text focus:border-asterion-accent focus:outline-none"
               />
             </div>

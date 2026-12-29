@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
+  Database,
   Download,
   FilterX,
   RefreshCw,
@@ -32,6 +33,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ChartTooltip, RiskDonutTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateViews";
 import { analyticsService } from "@/services/analyticsService";
+import { datasetService } from "@/services/datasetService";
 
 const RISK_COLORS: Record<string, string> = {
   low: "#10B981",
@@ -40,6 +42,7 @@ const RISK_COLORS: Record<string, string> = {
 };
 
 export function OverviewPage() {
+  const queryClient = useQueryClient();
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [riskCategory, setRiskCategory] = useState("");
@@ -68,6 +71,15 @@ export function OverviewPage() {
     queryKey: ["analytics-overview", filters],
     queryFn: () => analyticsService.getOverview(filters),
     enabled: !invalidDateRange,
+  });
+
+  const sampleMutation = useMutation({
+    mutationFn: () => datasetService.loadSample(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["analytics-overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["datasets"] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+    },
   });
 
   const data = overviewQuery.data;
@@ -273,13 +285,35 @@ export function OverviewPage() {
       ) : !data || data.total_applications === 0 ? (
         <EmptyState
           title="No scored predictions match these filters"
-          description="Upload a dataset, score applications in Credit Assessment, or clear your active filters to populate live Executive Overview metrics."
+          description="Load the bundled 120-row credit-risk portfolio or upload your own CSV in Data Management to populate live Executive Overview metrics."
           action={
             hasActiveFilters ? (
               <Button variant="secondary" size="sm" onClick={clearAllFilters}>
                 Clear Filters
               </Button>
-            ) : undefined
+            ) : (
+              <div className="flex flex-col items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => sampleMutation.mutate()}
+                  disabled={sampleMutation.isPending}
+                >
+                  <Database className="h-4 w-4" />
+                  {sampleMutation.isPending
+                    ? "Loading Sample Dataset..."
+                    : sampleMutation.isSuccess
+                      ? "Sample Dataset Loaded Successfully"
+                      : "Load Sample Dataset"}
+                </Button>
+                {sampleMutation.isError && (
+                  <p className="text-xs text-rose-400">
+                    {sampleMutation.error instanceof Error
+                      ? sampleMutation.error.message
+                      : "Could not load sample dataset. Ensure backend is updated and online."}
+                  </p>
+                )}
+              </div>
+            )
           }
         />
       ) : (

@@ -44,7 +44,7 @@ export function ForgotPasswordPage() {
                   id="reset-email"
                   type="email"
                   required
-                  placeholder="analyst@asterion.local"
+                  placeholder="Sonukumarsuman82@gmail.com"
                   className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-surface px-3 py-2 text-sm text-asterion-text focus:border-asterion-accent focus:outline-none"
                 />
               </div>

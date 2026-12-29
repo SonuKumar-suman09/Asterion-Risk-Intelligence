@@ -21,5 +21,5 @@
 ## Limitations & Responsible Use
 - **Non-Causal**: SHAP attributions reflect statistical associations learned by the model, not causal relationships.
 - **Probability vs. Outcome**: Predicted probabilities are model estimates, not guaranteed financial outcomes.
-- **Non-Affiliation**: ASTERION is an independent educational/portfolio project and is not affiliated with Equifax or any credit bureau.
+- **Scope & Positioning**: ASTERION is an independent financial risk analytics project built for educational and portfolio purposes, using public benchmark schemas rather than proprietary third-party data.
 - **Fairness**: Fairness monitoring tracks disparate risk-tier rates across non-protected lending attributes (`person_home_ownership`, `loan_intent`).

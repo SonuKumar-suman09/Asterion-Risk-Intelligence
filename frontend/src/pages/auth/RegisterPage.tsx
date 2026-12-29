@@ -75,7 +75,7 @@ export function RegisterPage() {
               <input
                 id="fullName"
                 type="text"
-                placeholder="Jane Doe"
+                placeholder="Sonu Kumar Suman"
                 className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-surface px-3 py-2 text-sm text-asterion-text focus:border-asterion-accent focus:outline-none"
                 {...register("fullName")}
               />
@@ -96,7 +96,7 @@ export function RegisterPage() {
               <input
                 id="reg-email"
                 type="email"
-                placeholder="analyst@asterion.local"
+                placeholder="Sonukumarsuman82@gmail.com"
                 className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-surface px-3 py-2 text-sm text-asterion-text focus:border-asterion-accent focus:outline-none"
                 {...register("email")}
               />

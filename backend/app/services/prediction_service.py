@@ -47,9 +47,12 @@ def load_model_bundle(model_version: ModelVersion) -> dict[str, Any]:
     """Load serialized joblib bundle with strict existence, SHA-256, and version checks."""
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
-    artifact_path = Path(model_version.artifact_path)
+    raw_path = model_version.artifact_path.replace("\\", "/")
+    artifact_path = Path(raw_path)
     if not artifact_path.is_absolute():
         artifact_path = REPO_ROOT / artifact_path
+    elif not artifact_path.exists() and "ml/artifacts/" in raw_path:
+        artifact_path = REPO_ROOT / "ml" / "artifacts" / Path(raw_path).name
 
     if not artifact_path.exists():
         raise HTTPException(

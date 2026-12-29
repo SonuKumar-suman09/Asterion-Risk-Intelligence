@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { authService } from "@/services/authService";
-import { getStoredToken, setStoredToken } from "@/services/apiClient";
+import { ApiError, getStoredToken, setStoredToken } from "@/services/apiClient";
 import type { User } from "@/types/auth";
 
 interface AuthContextValue {
@@ -38,9 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await authService.getMe();
       setUser(me);
-    } catch {
-      setStoredToken(null);
-      setUser(null);
+    } catch (err) {
+      // Only discard the token on explicit 401 Unauthorized; preserve session on transient cold-start/network errors
+      if (err instanceof ApiError && err.status === 401) {
+        setStoredToken(null);
+        setUser(null);
+      }
     } finally {
       setIsLoading(false);
     }

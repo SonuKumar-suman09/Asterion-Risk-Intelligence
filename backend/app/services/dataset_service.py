@@ -205,7 +205,6 @@ async def validate_and_ingest_csv(
     db: Session,
 ) -> Dataset:
     """Validate uploaded CSV file, compute data quality report, and persist to DB."""
-    settings = get_settings()
     filename = Path(file.filename or "").name
 
     if not filename.lower().endswith(".csv"):
@@ -221,6 +220,25 @@ async def validate_and_ingest_csv(
         )
 
     raw_bytes = await file.read()
+    return ingest_csv_bytes(
+        raw_bytes=raw_bytes,
+        filename=filename,
+        dataset_name=dataset_name,
+        user=user,
+        db=db,
+    )
+
+
+def ingest_csv_bytes(
+    *,
+    raw_bytes: bytes,
+    filename: str,
+    dataset_name: str | None,
+    user: User,
+    db: Session,
+) -> Dataset:
+    """Synchronously validate CSV bytes, compute data quality report, and persist to DB."""
+    settings = get_settings()
     max_bytes = settings.max_upload_mb * 1024 * 1024
     if len(raw_bytes) == 0:
         raise HTTPException(
@@ -259,8 +277,9 @@ async def validate_and_ingest_csv(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
-                "Missing required credit-risk schema columns: "
+                "Invalid Dataset Format: Missing required credit-risk schema columns ("
                 + ", ".join(missing_required)
+                + "). Please verify your CSV headers against the Credit Risk Schema."
             ),
         )
 

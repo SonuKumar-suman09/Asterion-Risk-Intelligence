@@ -52,6 +52,17 @@ class RecentPredictionItem(BaseModel):
     created_at: datetime
 
 
+class HistogramBin(BaseModel):
+    label: str
+    count: int
+
+
+class CategoryBreakdownItem(BaseModel):
+    category: str
+    count: int
+    avg_probability: float
+
+
 class OverviewAnalyticsResponse(BaseModel):
     total_applications: int
     total_dataset_applications: int = 0
@@ -74,17 +85,6 @@ class OverviewAnalyticsResponse(BaseModel):
     recent_total: int = 0
     recent_page: int = 1
     recent_page_size: int = 10
-
-
-class HistogramBin(BaseModel):
-    label: str
-    count: int
-
-
-class CategoryBreakdownItem(BaseModel):
-    category: str
-    count: int
-    avg_probability: float
 
 
 class CorrelationEntry(BaseModel):

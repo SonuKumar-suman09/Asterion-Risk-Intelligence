@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -15,11 +15,24 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+const REMEMBER_EMAIL_KEY = "asterion_remembered_email";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [rememberEmail, setRememberEmail] = useState<boolean>(() =>
+    Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY))
+  );
+
+  // Pre-warm the backend container while the user types credentials
+  useEffect(() => {
+    const healthUrl = `${API_BASE_URL.replace(/\/api\/v1\/?$/, "")}/health`;
+    void fetch(healthUrl, { mode: "cors" }).catch(() => undefined);
+  }, []);
 
   const fromPath =
     (location.state as { from?: { pathname?: string } } | null)?.from
@@ -31,11 +44,20 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: localStorage.getItem(REMEMBER_EMAIL_KEY) ?? "",
+      password: "",
+    },
   });
 
   const onSubmit = async (data: LoginFormValues) => {
     setServerError(null);
     try {
+      if (rememberEmail) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, data.email);
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      }
       await login(data.email, data.password);
       navigate(fromPath, { replace: true });
     } catch (err) {
@@ -77,7 +99,8 @@ export function LoginPage() {
               <input
                 id="email"
                 type="email"
-                placeholder="analyst@asterion.local"
+                autoComplete="email"
+                placeholder="Sonukumarsuman82@gmail.com"
                 className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-surface px-3 py-2 text-sm text-asterion-text focus:border-asterion-accent focus:outline-none"
                 {...register("email")}
               />
@@ -106,6 +129,7 @@ export function LoginPage() {
               <input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 className="mt-1.5 w-full rounded-lg border border-asterion-border bg-asterion-surface px-3 py-2 text-sm text-asterion-text focus:border-asterion-accent focus:outline-none"
                 {...register("password")}
@@ -116,6 +140,16 @@ export function LoginPage() {
                 </p>
               )}
             </div>
+
+            <label className="flex items-center gap-2 text-xs text-asterion-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={rememberEmail}
+                onChange={(e) => setRememberEmail(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-asterion-border bg-asterion-surface accent-teal-500"
+              />
+              Remember my email on this device
+            </label>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? "Signing in..." : "Sign In"}
