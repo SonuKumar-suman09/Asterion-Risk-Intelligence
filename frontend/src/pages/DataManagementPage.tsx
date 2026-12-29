@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateViews";
 import { datasetService } from "@/services/datasetService";
 import { ApiError } from "@/services/apiClient";
+import { useLoadSampleDataset } from "@/hooks/useLoadSampleDataset";
 
 export function DataManagementPage() {
   const queryClient = useQueryClient();
@@ -59,18 +60,13 @@ export function DataManagementPage() {
     },
   });
 
-  const sampleMutation = useMutation({
-    mutationFn: () => datasetService.loadSample(),
+  const sampleMutation = useLoadSampleDataset({
     onSuccess: (created) => {
       setUploadError(null);
       setUploadSuccess(
         `Sample Dataset Loaded Successfully — "${created.name}" (${created.row_count} rows).`
       );
       setSelectedDatasetId(created.id);
-      void queryClient.invalidateQueries({ queryKey: ["datasets"] });
-      void queryClient.invalidateQueries({ queryKey: ["analytics-overview"] });
-      void queryClient.invalidateQueries({ queryKey: ["analytics-portfolio"] });
-      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
     },
     onError: (err) => {
       setUploadSuccess(null);

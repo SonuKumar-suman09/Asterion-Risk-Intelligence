@@ -30,10 +30,12 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
         """Add engineered financial risk features to a copy of X."""
         df = X.copy()
 
-        income = pd.to_numeric(df["person_income"], errors="coerce").replace(0, np.nan)
+        raw_income = pd.to_numeric(df["person_income"], errors="coerce")
+        income = raw_income.where(raw_income > 0, np.nan)
         loan_amnt = pd.to_numeric(df["loan_amnt"], errors="coerce")
-        emp_len = pd.to_numeric(df["person_emp_length"], errors="coerce").fillna(0.0)
-        age = pd.to_numeric(df["person_age"], errors="coerce").replace(0, np.nan)
+        emp_len = pd.to_numeric(df["person_emp_length"], errors="coerce").fillna(0.0).clip(lower=0.0)
+        raw_age = pd.to_numeric(df["person_age"], errors="coerce")
+        age = raw_age.where(raw_age > 0, np.nan)
         cred_hist = pd.to_numeric(df["cb_person_cred_hist_length"], errors="coerce")
         int_rate = pd.to_numeric(df["loan_int_rate"], errors="coerce")
         loan_pct_inc = pd.to_numeric(df["loan_percent_income"], errors="coerce")

@@ -45,5 +45,6 @@ git config commit.template .gitmessage
 3. Run the relevant tests:
    - Backend: `cd backend && .\.venv\Scripts\pytest.exe -v`
    - Frontend: `cd frontend && npm test && npm run build`
-4. Never commit `.env` files, credentials, tokens, uploaded CSVs, or large `.joblib` artifacts.
-5. Update `README.md` or `docs/` when behavior or setup changes.
+4. Never commit `.env` files, credentials, tokens, uploaded CSVs, large `.joblib` artifacts, or browser-generated recordings, traces, and temporary QA screenshots.
+5. Describe the actual application change in commit messages rather than browser/Playwright tooling unless the change specifically updates test infrastructure.
+6. Update `README.md` or `docs/` when behavior or setup changes.

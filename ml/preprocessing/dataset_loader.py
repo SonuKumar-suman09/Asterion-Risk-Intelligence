@@ -71,6 +71,11 @@ def clean_credit_risk_dataframe(
     else:
         report["duplicates_removed"] = 0
 
+    # Coerce numeric feature columns before outlier checks so malformed strings become NaN
+    for col in NUMERIC_FEATURES:
+        if col in cleaned.columns:
+            cleaned[col] = pd.to_numeric(cleaned[col], errors="coerce")
+
     # Domain outlier treatment: convert impossible sensor/entry errors to NaN
     # so they are imputed using training-fold medians without data leakage.
     age_outliers = (cleaned["person_age"] < 18) | (cleaned["person_age"] > 100)

@@ -19,6 +19,7 @@ from ml.preprocessing import (  # noqa: E402
     load_credit_risk_csv,
     stratified_train_val_test_split,
 )
+from ml.preprocessing.features import ENGINEERED_NUMERIC_FEATURES, FeatureEngineer  # noqa: E402
 
 
 def test_benchmark_dataset_cleaning_splitting_and_zero_leakage(tmp_path: Path) -> None:
@@ -62,3 +63,34 @@ def test_benchmark_dataset_cleaning_splitting_and_zero_leakage(tmp_path: Path) -
     assert not np.isnan(X_val_t).any()
     assert not np.isnan(X_test_t).any()
     assert "loan_to_income_ratio" in feature_names
+
+
+def test_feature_engineer_and_cleaning_edge_cases() -> None:
+    """Ensure FeatureEngineer avoids inf/NaN on edge values and cleaning coerces strings."""
+    df = pd.DataFrame(
+        [
+            {
+                "person_age": "not-a-number",
+                "person_income": -5000,
+                "person_home_ownership": "RENT",
+                "person_emp_length": -1,
+                "loan_intent": "PERSONAL",
+                "loan_grade": "B",
+                "loan_amnt": 10000,
+                "loan_int_rate": 16.5,
+                "loan_percent_income": 0.2,
+                "cb_person_default_on_file": "N",
+                "cb_person_cred_hist_length": 4,
+                "loan_status": 0,
+            }
+        ]
+    )
+
+    cleaned, _ = clean_credit_risk_dataframe(df)
+    assert pd.isna(cleaned.loc[0, "person_age"])
+    assert pd.isna(cleaned.loc[0, "person_emp_length"])
+
+    engineered = FeatureEngineer().transform(df)
+    for col in ENGINEERED_NUMERIC_FEATURES:
+        val = float(engineered.loc[0, col])
+        assert np.isfinite(val), f"Non-finite value for {col}: {val}"

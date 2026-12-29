@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatINR } from "@/lib/utils";
 import {
   Bar,
   BarChart,
@@ -393,8 +394,8 @@ export function ModelMonitoringPage() {
               </div>
               {costQuery.data?.available && costQuery.data.optimal_threshold !== null && (
                 <Badge tone="teal">
-                  Optimal Threshold: {costQuery.data.optimal_threshold} (₹
-                  {costQuery.data.min_expected_total_cost_inr?.toLocaleString("en-IN")})
+                  Optimal Threshold: {costQuery.data.optimal_threshold} (
+                  {formatINR(costQuery.data.min_expected_total_cost_inr)})
                 </Badge>
               )}
             </CardHeader>

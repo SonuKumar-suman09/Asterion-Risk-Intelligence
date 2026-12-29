@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { formatINR } from "@/lib/utils";
 import {
   Bar,
   BarChart,
@@ -128,7 +129,7 @@ export function ExplainableAIPage() {
             >
               {predictionsQuery.data.map((p) => (
                 <option key={p.id} value={p.id}>
-                  ₹{Number(p.input_features.loan_amnt).toLocaleString("en-IN")} · Grade{" "}
+                  {formatINR(p.input_features.loan_amnt)} · Grade{" "}
                   {p.input_features.loan_grade} ·{" "}
                   {(p.default_probability * 100).toFixed(1)}% (
                   {p.risk_category.toUpperCase()})

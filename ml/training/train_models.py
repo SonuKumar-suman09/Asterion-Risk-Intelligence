@@ -14,6 +14,7 @@ import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import brier_score_loss
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
@@ -201,8 +202,6 @@ def run_training_pipeline(
         )
 
         # Select calibration method strictly on validation Brier score (zero test leakage)
-        from sklearn.metrics import brier_score_loss
-
         val_brier_sig = brier_score_loss(
             y_val, sigmoid_cal.predict_proba(X_val)[:, 1]
         )

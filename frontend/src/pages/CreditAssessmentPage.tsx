@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState, LoadingState } from "@/components/ui/StateViews";
 import { predictionService } from "@/services/predictionService";
 import { datasetService } from "@/services/datasetService";
+import { formatINR } from "@/lib/utils";
 import { ApiError } from "@/services/apiClient";
 import type { PredictionRecord, RiskCategory } from "@/types/prediction";
 
@@ -380,10 +381,10 @@ export function CreditAssessmentPage() {
                         {new Date(p.created_at).toLocaleDateString()}
                       </td>
                       <td className="py-2.5 text-asterion-text">
-                        ₹{Number(p.input_features.loan_amnt).toLocaleString("en-IN")}
+                        {formatINR(p.input_features.loan_amnt)}
                       </td>
                       <td className="py-2.5 text-asterion-text">
-                        ₹{Number(p.input_features.person_income).toLocaleString("en-IN")}
+                        {formatINR(p.input_features.person_income)}
                       </td>
                       <td className="py-2.5 font-mono text-asterion-text">
                         {p.input_features.loan_grade}

@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { useLoadSampleDataset } from "@/hooks/useLoadSampleDataset";
+import { formatINR } from "@/lib/utils";
 import {
   ChevronLeft,
   ChevronRight,
@@ -33,7 +35,6 @@ import { Badge } from "@/components/ui/Badge";
 import { ChartTooltip, RiskDonutTooltip } from "@/components/ui/ChartTooltip";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateViews";
 import { analyticsService } from "@/services/analyticsService";
-import { datasetService } from "@/services/datasetService";
 
 const RISK_COLORS: Record<string, string> = {
   low: "#10B981",
@@ -42,7 +43,6 @@ const RISK_COLORS: Record<string, string> = {
 };
 
 export function OverviewPage() {
-  const queryClient = useQueryClient();
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [riskCategory, setRiskCategory] = useState("");
@@ -73,14 +73,7 @@ export function OverviewPage() {
     enabled: !invalidDateRange,
   });
 
-  const sampleMutation = useMutation({
-    mutationFn: () => datasetService.loadSample(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["analytics-overview"] });
-      void queryClient.invalidateQueries({ queryKey: ["datasets"] });
-      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
-    },
-  });
+  const sampleMutation = useLoadSampleDataset();
 
   const data = overviewQuery.data;
 
@@ -668,7 +661,7 @@ export function OverviewPage() {
                         <ChartTooltip
                           valueFormatter={(val, name) =>
                             name === "Income" || name === "Loan"
-                              ? `₹${Number(val).toLocaleString("en-IN")}`
+                              ? formatINR(val)
                               : String(val)
                           }
                         />
@@ -879,14 +872,10 @@ export function OverviewPage() {
                             </Link>
                           </td>
                           <td className="py-2 text-asterion-text">
-                            {p.loan_amnt !== null
-                              ? `₹${p.loan_amnt.toLocaleString("en-IN")}`
-                              : "—"}
+                            {formatINR(p.loan_amnt)}
                           </td>
                           <td className="py-2 text-asterion-text">
-                            {p.person_income !== null
-                              ? `₹${p.person_income.toLocaleString("en-IN")}`
-                              : "—"}
+                            {formatINR(p.person_income)}
                           </td>
                           <td className="py-2 font-mono text-asterion-text">
                             {p.loan_grade ?? "—"}

@@ -16,17 +16,33 @@ dist/
 
 # Testing & coverage
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 coverage/
 artifacts/
+*.log
+
+# Playwright artifacts
+playwright-report/
+test-results/
+playwright/.cache/
+frontend/test-results/
+frontend/playwright-report/
+
+# Browser recordings & temporary browser files
+**/videos/
+**/video.webm
+**/trace.zip
+chrome-profile/
+browser-cache/
 
 # Node / Frontend
 node_modules/
 frontend/dist/
 frontend/.vite/
-frontend/test-results/
-frontend/playwright-report/
+*.tsbuildinfo
 *.local
 
 # Environment variables & secrets
