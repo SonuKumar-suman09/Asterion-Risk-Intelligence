@@ -256,7 +256,7 @@ cd frontend && npm run test:e2e
 - Add automated `pip-audit` and `npm audit` checks in CI.
 - Add PostgreSQL row-level triggers to enforce database-level append-only immutability on `audit_logs`.
 
-Additional engineering docs: [System Architecture](docs/architecture/system_architecture.md) · [Model Card](docs/model_card/model_card.md) · [Security Audit](docs/SECURITY_AUDIT.md) · [ML Decision Defense](docs/ML_DECISION_DEFENSE.md) · [Browser QA Report](docs/BROWSER_QA_REPORT.md)
+Additional engineering docs: [System Architecture](docs/architecture/system_architecture.md) · [Model Card](docs/model_card/model_card.md) · [Security Audit](docs/SECURITY_AUDIT.md)
 
 ---
 
