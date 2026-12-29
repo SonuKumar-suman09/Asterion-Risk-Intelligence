@@ -1,5 +1,6 @@
 """Dataset upload, inspection, preview, and deletion endpoints."""
 
+import json
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
@@ -13,17 +14,21 @@ from app.models.entities import Dataset, DatasetColumn, User
 from app.schemas.dataset import (
     DatasetColumnResponse,
     DatasetDetailResponse,
+    DatasetInspectResponse,
+    DatasetProfileResponse,
     DatasetSummaryResponse,
     SchemaFieldSpec,
 )
 from app.services.audit import record_audit_log
 from app.services.dataset_service import (
     CREDIT_RISK_SCHEMA_V1,
+    inspect_uploaded_csv,
     list_accessible_datasets,
     read_dataset_preview,
     validate_and_ingest_csv,
 )
 from app.services.storage import get_storage_backend
+from ml.datasets import list_dataset_profiles
 
 router = APIRouter(prefix="/datasets", tags=["Datasets"])
 
@@ -53,6 +58,24 @@ def get_credit_risk_schema(
     return [SchemaFieldSpec(**spec) for spec in CREDIT_RISK_SCHEMA_V1]
 
 
+@router.get("/profiles", response_model=list[DatasetProfileResponse])
+def get_dataset_profiles(
+    _user: User = Depends(get_current_user),
+) -> list[DatasetProfileResponse]:
+    """Return all supported credit-risk dataset profiles and their schema rules."""
+    return [DatasetProfileResponse(**p.to_dict()) for p in list_dataset_profiles()]
+
+
+@router.post("/inspect", response_model=DatasetInspectResponse)
+async def inspect_dataset(
+    file: UploadFile = File(...),
+    _user: User = Depends(get_current_user),
+) -> DatasetInspectResponse:
+    """Inspect a CSV file to detect profile, column types, leakage, and mapping suggestions."""
+    result = await inspect_uploaded_csv(file=file)
+    return DatasetInspectResponse(**result)
+
+
 @router.post(
     "/upload",
     response_model=DatasetSummaryResponse,
@@ -61,15 +84,34 @@ def get_credit_risk_schema(
 async def upload_dataset(
     file: UploadFile = File(...),
     name: str | None = Form(default=None),
+    profile_id: str = Form(default="credit_risk_v1"),
+    target_column: str | None = Form(default=None),
+    column_mapping: str | None = Form(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DatasetSummaryResponse:
-    """Upload and validate a CSV dataset and generate a data quality report."""
+    """Upload and validate a CSV dataset using a confirmed profile and mapping."""
+    parsed_mapping: dict[str, str] | None = None
+    if column_mapping:
+        try:
+            loaded = json.loads(column_mapping)
+            if not isinstance(loaded, dict):
+                raise ValueError("column_mapping must be a JSON object.")
+            parsed_mapping = {str(k): str(v) for k, v in loaded.items() if v}
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid column_mapping JSON: {exc}",
+            ) from exc
+
     dataset = await validate_and_ingest_csv(
         file=file,
         dataset_name=name,
         user=current_user,
         db=db,
+        profile_id=profile_id,
+        column_mapping=parsed_mapping,
+        target_column=target_column,
     )
     record_audit_log(
         db,
@@ -79,6 +121,7 @@ async def upload_dataset(
         resource_id=str(dataset.id),
         details={
             "filename": dataset.filename,
+            "profile_id": dataset.profile_id,
             "row_count": dataset.row_count,
             "missing_pct": dataset.missing_pct,
         },

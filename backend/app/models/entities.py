@@ -88,6 +88,17 @@ class Dataset(Base):
     schema_version: Mapped[str] = mapped_column(
         String(50), nullable=False, default="credit_risk_v1"
     )
+    profile_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="credit_risk_v1"
+    )
+    source_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    target_column: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    column_mapping: Mapped[dict[str, Any]] = mapped_column(
+        JSONVariant, nullable=False, default=dict
+    )
+    profiling_report: Mapped[dict[str, Any]] = mapped_column(
+        JSONVariant, nullable=False, default=dict
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, index=True
     )

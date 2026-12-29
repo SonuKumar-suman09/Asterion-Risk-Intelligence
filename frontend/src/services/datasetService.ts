@@ -1,6 +1,8 @@
 import { apiRequest } from "./apiClient";
 import type {
   DatasetDetail,
+  DatasetInspectResponse,
+  DatasetProfile,
   DatasetSummary,
   SchemaFieldSpec,
 } from "@/types/dataset";
@@ -8,6 +10,19 @@ import type {
 export const datasetService = {
   getSchema() {
     return apiRequest<SchemaFieldSpec[]>("/datasets/schema");
+  },
+
+  getProfiles() {
+    return apiRequest<DatasetProfile[]>("/datasets/profiles");
+  },
+
+  inspect(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiRequest<DatasetInspectResponse>("/datasets/inspect", {
+      method: "POST",
+      body: formData,
+    });
   },
 
   list() {
@@ -20,11 +35,28 @@ export const datasetService = {
     );
   },
 
-  upload(file: File, name?: string) {
+  upload(
+    file: File,
+    name?: string,
+    options?: {
+      profileId?: string;
+      targetColumn?: string;
+      columnMapping?: Record<string, string>;
+    }
+  ) {
     const formData = new FormData();
     formData.append("file", file);
     if (name?.trim()) {
       formData.append("name", name.trim());
+    }
+    if (options?.profileId) {
+      formData.append("profile_id", options.profileId);
+    }
+    if (options?.targetColumn) {
+      formData.append("target_column", options.targetColumn);
+    }
+    if (options?.columnMapping && Object.keys(options.columnMapping).length > 0) {
+      formData.append("column_mapping", JSON.stringify(options.columnMapping));
     }
     return apiRequest<DatasetSummary>("/datasets/upload", {
       method: "POST",

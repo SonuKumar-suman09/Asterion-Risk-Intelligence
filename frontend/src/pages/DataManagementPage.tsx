@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateViews
 import { datasetService } from "@/services/datasetService";
 import { ApiError } from "@/services/apiClient";
 import { useLoadSampleDataset } from "@/hooks/useLoadSampleDataset";
+import type { DatasetInspectResponse } from "@/types/dataset";
 
 export function DataManagementPage() {
   const queryClient = useQueryClient();
@@ -19,10 +20,19 @@ export function DataManagementPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const [showSchema, setShowSchema] = useState(false);
+  const [inspection, setInspection] = useState<DatasetInspectResponse | null>(null);
+  const [selectedProfileId, setSelectedProfileId] = useState<string>("credit_risk_v1");
+  const [selectedTargetColumn, setSelectedTargetColumn] = useState<string>("");
+  const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
 
   const datasetsQuery = useQuery({
     queryKey: ["datasets"],
     queryFn: () => datasetService.list(),
+  });
+
+  const profilesQuery = useQuery({
+    queryKey: ["dataset-profiles"],
+    queryFn: () => datasetService.getProfiles(),
   });
 
   const schemaQuery = useQuery({
@@ -39,16 +49,47 @@ export function DataManagementPage() {
     enabled: Boolean(activeId),
   });
 
+  const inspectMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedFile) throw new Error("Select a CSV file first.");
+      return datasetService.inspect(selectedFile);
+    },
+    onSuccess: (res) => {
+      setUploadError(null);
+      setInspection(res);
+      setSelectedProfileId(res.detected_profile_id);
+      setSelectedTargetColumn(res.suggested_target_column ?? "");
+      setColumnMapping(res.suggested_mapping ?? {});
+    },
+    onError: (err) => {
+      setInspection(null);
+      setUploadError(
+        err instanceof ApiError ? err.message : "Failed to inspect CSV schema."
+      );
+    },
+  });
+
   const uploadMutation = useMutation({
     mutationFn: () => {
       if (!selectedFile) throw new Error("Select a CSV file first.");
-      return datasetService.upload(selectedFile, datasetName);
+      return datasetService.upload(
+        selectedFile,
+        datasetName,
+        inspection
+          ? {
+              profileId: selectedProfileId,
+              targetColumn: selectedTargetColumn || undefined,
+              columnMapping,
+            }
+          : undefined
+      );
     },
     onSuccess: (created) => {
       setUploadError(null);
       setUploadSuccess(`Uploaded "${created.name}" (${created.row_count} rows).`);
       setSelectedFile(null);
       setDatasetName("");
+      setInspection(null);
       setSelectedDatasetId(created.id);
       void queryClient.invalidateQueries({ queryKey: ["datasets"] });
     },
@@ -217,24 +258,147 @@ export function DataManagementPage() {
                 id="csv-file"
                 type="file"
                 accept=".csv,text/csv"
-                onChange={(e) =>
-                  setSelectedFile(e.target.files?.[0] ?? null)
-                }
+                onChange={(e) => {
+                  setSelectedFile(e.target.files?.[0] ?? null);
+                  setInspection(null);
+                }}
                 className="mt-1.5 block w-full text-xs text-asterion-muted file:mr-3 file:rounded-lg file:border file:border-asterion-border file:bg-asterion-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-asterion-text hover:file:bg-slate-800"
               />
             </div>
 
-            <div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!selectedFile || inspectMutation.isPending}
+                onClick={() => inspectMutation.mutate()}
+              >
+                {inspectMutation.isPending ? "Inspecting..." : "Inspect & Map Schema"}
+              </Button>
               <Button
                 type="submit"
                 disabled={!selectedFile || uploadMutation.isPending}
-                className="w-full md:w-auto"
               >
                 <UploadCloud className="h-4 w-4" />
-                {uploadMutation.isPending ? "Validating..." : "Upload & Analyze"}
+                {uploadMutation.isPending
+                  ? "Validating..."
+                  : inspection
+                    ? "Confirm Mapping & Upload"
+                    : "Upload & Analyze"}
               </Button>
             </div>
           </form>
+
+          {inspection && (
+            <div className="mt-5 space-y-4 rounded-xl border border-asterion-border bg-asterion-surface/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-asterion-text">
+                    Schema Onboarding — {inspection.row_count.toLocaleString()} rows, {inspection.column_count} columns
+                  </h3>
+                  <p className="text-xs text-asterion-muted">
+                    Detected profile: <span className="text-asterion-accent">{inspection.detected_profile_name}</span> ({(inspection.match_ratio * 100).toFixed(0)}% match) · Duplicates: {inspection.duplicate_count}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div>
+                    <label className="block text-[11px] text-asterion-muted">Dataset Profile</label>
+                    <select
+                      value={selectedProfileId}
+                      onChange={(e) => setSelectedProfileId(e.target.value)}
+                      className="mt-1 rounded-lg border border-asterion-border bg-asterion-card px-2.5 py-1.5 text-xs text-asterion-text"
+                    >
+                      {(profilesQuery.data ?? []).map((p) => (
+                        <option key={p.profile_id} value={p.profile_id}>
+                          {p.display_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-asterion-muted">Target Column</label>
+                    <select
+                      value={selectedTargetColumn}
+                      onChange={(e) => setSelectedTargetColumn(e.target.value)}
+                      className="mt-1 rounded-lg border border-asterion-border bg-asterion-card px-2.5 py-1.5 text-xs text-asterion-text"
+                    >
+                      <option value="">None / Unlabelled</option>
+                      {inspection.columns.map((c) => (
+                        <option key={c.incoming_column} value={c.incoming_column}>
+                          {c.incoming_column}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {inspection.leakage_warnings.length > 0 && (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                  <strong>Potential Leakage Columns Detected:</strong>{" "}
+                  {inspection.leakage_warnings.join(", ")} (excluded automatically during supervised training).
+                </div>
+              )}
+
+              <div className="max-h-56 overflow-y-auto overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-asterion-border text-asterion-muted">
+                      <th className="pb-2 font-medium">Incoming Column</th>
+                      <th className="pb-2 font-medium">Detected Type</th>
+                      <th className="pb-2 font-medium">Missing</th>
+                      <th className="pb-2 font-medium">Unique</th>
+                      <th className="pb-2 font-medium">Suggested / Confirmed Mapping</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-asterion-border">
+                    {inspection.columns.map((col) => {
+                      const mappedCanonical =
+                        Object.entries(columnMapping).find(
+                          ([, raw]) => raw === col.incoming_column
+                        )?.[0] ?? "";
+                      return (
+                        <tr key={col.incoming_column}>
+                          <td className="py-1.5 font-mono text-asterion-text">
+                            {col.incoming_column}
+                            {col.is_potential_leakage && (
+                              <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                                leakage risk
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-1.5 text-asterion-muted">{col.inferred_dtype}</td>
+                          <td className="py-1.5 text-asterion-muted">{col.missing_count}</td>
+                          <td className="py-1.5 text-asterion-muted">{col.unique_count}</td>
+                          <td className="py-1.5">
+                            <input
+                              type="text"
+                              value={mappedCanonical}
+                              placeholder="canonical field (optional)"
+                              onChange={(e) => {
+                                const nextCanonical = e.target.value.trim();
+                                setColumnMapping((prev) => {
+                                  const copy = { ...prev };
+                                  for (const [k, v] of Object.entries(copy)) {
+                                    if (v === col.incoming_column) delete copy[k];
+                                  }
+                                  if (nextCanonical) {
+                                    copy[nextCanonical] = col.incoming_column;
+                                  }
+                                  return copy;
+                                });
+                              }}
+                              className="w-48 rounded border border-asterion-border bg-asterion-card px-2 py-1 font-mono text-xs text-asterion-text"
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {uploadError && (
             <div className="mt-4 flex items-start gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200">

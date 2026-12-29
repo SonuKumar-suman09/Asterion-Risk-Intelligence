@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import sys
 import uuid
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,17 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models.entities import Dataset, DatasetColumn, User
 from app.services.storage import get_storage_backend
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from ml.datasets import (  # noqa: E402
+    confirm_and_validate_dataset,
+    get_dataset_profile,
+    inspect_csv_bytes,
+    list_dataset_profiles,
+)
 
 ALLOWED_CONTENT_TYPES = {
     "text/csv",
@@ -197,12 +209,38 @@ def _build_column_profiles(df: pd.DataFrame) -> list[dict[str, Any]]:
     return profiles
 
 
+async def inspect_uploaded_csv(*, file: UploadFile) -> dict[str, Any]:
+    """Inspect an uploaded CSV for schema detection, mapping suggestions, and preview."""
+    filename = Path(file.filename or "").name
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .csv files are supported.",
+        )
+    raw_bytes = await file.read()
+    try:
+        return inspect_csv_bytes(raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unable to parse CSV file. Verify delimiter and header formatting.",
+        ) from exc
+
+
 async def validate_and_ingest_csv(
     *,
     file: UploadFile,
     dataset_name: str | None,
     user: User,
     db: Session,
+    profile_id: str = "credit_risk_v1",
+    column_mapping: dict[str, str] | None = None,
+    target_column: str | None = None,
 ) -> Dataset:
     """Validate uploaded CSV file, compute data quality report, and persist to DB."""
     filename = Path(file.filename or "").name
@@ -226,6 +264,9 @@ async def validate_and_ingest_csv(
         dataset_name=dataset_name,
         user=user,
         db=db,
+        profile_id=profile_id,
+        column_mapping=column_mapping,
+        target_column=target_column,
     )
 
 
@@ -236,6 +277,9 @@ def ingest_csv_bytes(
     dataset_name: str | None,
     user: User,
     db: Session,
+    profile_id: str = "credit_risk_v1",
+    column_mapping: dict[str, str] | None = None,
+    target_column: str | None = None,
 ) -> Dataset:
     """Synchronously validate CSV bytes, compute data quality report, and persist to DB."""
     settings = get_settings()
@@ -272,14 +316,39 @@ def ingest_csv_bytes(
         )
 
     df.columns = [str(c).strip() for c in df.columns]
-    missing_required = sorted(REQUIRED_COLUMNS - set(df.columns))
-    if missing_required:
+
+    try:
+        profile = get_dataset_profile(profile_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported dataset profile: {profile_id}",
+        ) from exc
+
+    if profile_id == "credit_risk_v1" and not column_mapping:
+        missing_required = sorted(REQUIRED_COLUMNS - set(df.columns))
+        if missing_required:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    "Invalid Dataset Format: Missing required credit-risk schema columns ("
+                    + ", ".join(missing_required)
+                    + "). Please verify your CSV headers against the Credit Risk Schema."
+                ),
+            )
+    profiling = confirm_and_validate_dataset(
+        df,
+        profile_id=profile_id,
+        column_mapping=column_mapping,
+        target_column=target_column,
+    )
+    if not profiling["is_compatible_with_profile"]:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
-                "Invalid Dataset Format: Missing required credit-risk schema columns ("
-                + ", ".join(missing_required)
-                + "). Please verify your CSV headers against the Credit Risk Schema."
+                f"Invalid Dataset Format for {profile.display_name}: missing mapped fields ("
+                + ", ".join(profiling["missing_required_fields"])
+                + ")."
             ),
         )
 
@@ -289,7 +358,9 @@ def ingest_csv_bytes(
     total_missing = int(df.isna().sum().sum())
     missing_pct = round((total_missing / total_cells) * 100, 2) if total_cells else 0.0
     duplicate_count = int(df.duplicated().sum())
-    invalid_count, invalid_rules = _detect_invalid_rows(df)
+    invalid_count, invalid_rules = (
+        _detect_invalid_rows(df) if profile_id == "credit_risk_v1" and not column_mapping else (0, {})
+    )
     column_profiles = _build_column_profiles(df)
 
     missing_by_column = {
@@ -298,6 +369,7 @@ def ingest_csv_bytes(
         if p["missing_count"] > 0
     }
 
+    resolved_target = profiling.get("target_column")
     quality_report: dict[str, Any] = {
         "total_rows": row_count,
         "total_columns": col_count,
@@ -307,7 +379,7 @@ def ingest_csv_bytes(
         "duplicate_count": duplicate_count,
         "invalid_count": invalid_count,
         "invalid_rules": invalid_rules,
-        "has_target_label": "loan_status" in df.columns,
+        "has_target_label": bool(resolved_target and resolved_target in df.columns),
     }
 
     storage = get_storage_backend()
@@ -326,7 +398,12 @@ def ingest_csv_bytes(
         duplicate_count=duplicate_count,
         invalid_count=invalid_count,
         quality_report=quality_report,
-        schema_version="credit_risk_v1",
+        schema_version=profile_id,
+        profile_id=profile_id,
+        source_name=profile.source_name,
+        target_column=resolved_target,
+        column_mapping=profiling.get("resolved_mapping", {}),
+        profiling_report=profiling,
     )
     db.add(dataset)
     db.flush()

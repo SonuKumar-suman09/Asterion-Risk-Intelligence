@@ -165,21 +165,43 @@ def predict_dataset_batch(
         )
 
     df = df.head(max_rows).copy()
-    missing_cols = set(REQUIRED_FEATURE_ORDER) - set(df.columns)
+    df.columns = [str(c).strip() for c in df.columns]
+
+    # Apply confirmed dataset column mapping if incoming headers differ from canonical names
+    if dataset.column_mapping:
+        rename_map = {
+            raw: canonical
+            for canonical, raw in dataset.column_mapping.items()
+            if raw in df.columns and canonical not in df.columns
+        }
+        if rename_map:
+            df = df.rename(columns=rename_map)
+
+    active_model = _get_active_model_or_503(db)
+    schema = active_model.feature_schema or {}
+    expected_cols = (
+        list(schema.get("raw_numeric", [])) + list(schema.get("raw_categorical", []))
+    ) or REQUIRED_FEATURE_ORDER
+
+    missing_cols = set(expected_cols) - set(df.columns)
     if missing_cols:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Dataset missing required feature columns: {sorted(missing_cols)}",
+            detail=(
+                f"Dataset '{dataset.name}' is incompatible with active model "
+                f"{active_model.model_name} ({active_model.version}): missing features "
+                f"{sorted(missing_cols)}."
+            ),
         )
 
-    active_model = _get_active_model_or_503(db)
     bundle = load_model_bundle(active_model)
     calibrated_model = bundle["calibrated_model"]
 
-    features_df = df[REQUIRED_FEATURE_ORDER]
+    features_df = df[expected_cols]
     probs = calibrated_model.predict_proba(features_df)[:, 1]
 
-    has_actual = "loan_status" in df.columns
+    target_col = dataset.target_column or "loan_status"
+    has_actual = target_col in df.columns
     breakdown = {"low": 0, "medium": 0, "high": 0}
     records_dict = (
         features_df.astype(object)
@@ -194,9 +216,13 @@ def predict_dataset_batch(
 
         actual_val: bool | None = None
         if has_actual:
-            raw_status = df.iloc[idx]["loan_status"]
-            if pd.notnull(raw_status) and int(raw_status) in (0, 1):
-                actual_val = bool(int(raw_status))
+            raw_status = df.iloc[idx][target_col]
+            if pd.notnull(raw_status):
+                low = str(raw_status).strip().lower()
+                if low in ("1", "1.0", "true", "charged off", "default"):
+                    actual_val = True
+                elif low in ("0", "0.0", "false", "fully paid"):
+                    actual_val = False
 
         db.add(
             Prediction(
